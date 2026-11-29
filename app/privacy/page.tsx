@@ -37,7 +37,7 @@ export default function Privacy() {
         <li><strong>Meta (WhatsApp Business Platform):</strong> carries the messages.</li>
         <li><strong>An AI provider (Google Gemini or OpenAI):</strong> receives the relevant customer message, recent conversation and knowledge-base excerpts to write a reply.</li>
         <li><strong>Supabase:</strong> database and login.</li>
-        <li><strong>Vercel:</strong> hosting.</li>
+        <li><strong>Vercel:</strong> hosting, and Vercel Web Analytics, which counts page views and visitors on this website. It does not use cookies or follow people across other sites.</li>
         <li><strong>Gmail (SMTP):</strong> sends notification emails.</li>
       </ul>
       <p>These providers may process data outside your country. We do not share data with anyone else except where the law requires it.</p>

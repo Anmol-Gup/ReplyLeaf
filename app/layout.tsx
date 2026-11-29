@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { AUTH_HASH_SCRIPT } from "../lib/auth-links";
 import { PRODUCT_NAME } from "../lib/brand";
@@ -17,7 +18,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Redirects old-style email-confirmation links before the page is drawn (see lib/auth-links.ts). */}
         <script dangerouslySetInnerHTML={{ __html: AUTH_HASH_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
