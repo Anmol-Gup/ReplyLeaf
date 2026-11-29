@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import LegalPage from "../../components/LegalPage";
 import { LEGAL_NAME, PRODUCT_NAME, supportEmail } from "../../lib/brand";
 
-export const metadata: Metadata = { title: "Terms of Service" };
+export const metadata: Metadata = { title: "Terms of Service", alternates: { canonical: "/terms" } };
 export const dynamic = "force-dynamic";
 
 export default function Terms() {

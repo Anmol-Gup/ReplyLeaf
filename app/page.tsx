@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Icon, { type IconName } from "../components/Icon";
 import Logo from "../components/Logo";
@@ -5,7 +6,10 @@ import ChatPreview from "../components/landing/ChatPreview";
 import LandingMenu from "../components/landing/LandingMenu";
 import { LEGAL_NAME, PRODUCT_NAME, privacyUrl, supportEmail, termsUrl } from "../lib/brand";
 import { signupMode } from "../lib/signup";
+import { siteUrl } from "../lib/site";
 import "./landing.css";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Reads SIGNUP_MODE and the legal/support env vars, so it must be rendered per request, not frozen at build time.
 export const dynamic = "force-dynamic";
@@ -55,6 +59,16 @@ const CONTROL_POINTS = [
   "See WhatsApp usage in your dashboard. Meta bills WhatsApp messaging separately to your own account, and Replyleaf shows what you have used against the free allowance.",
 ];
 
+// Tells search engines what this site is (a business software product). No price is stated: it is not decided yet.
+const structuredData = () => JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", name: LEGAL_NAME, url: siteUrl(), logo: `${siteUrl()}/replyleaf/logo.png` },
+    { "@type": "SoftwareApplication", name: PRODUCT_NAME, url: siteUrl(), applicationCategory: "BusinessApplication", operatingSystem: "Web",
+      description: "A WhatsApp AI assistant for small businesses: answers customer questions from your knowledge, captures leads, collects appointment requests and hands chats to your team." },
+  ],
+}).replace(/</g, "\\u003c");
+
 export default function Home() {
   const privacy = privacyUrl();
   const terms = termsUrl();
@@ -65,6 +79,7 @@ export default function Home() {
 
   return (
     <div className="landing chat-bg lp">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="lp-nav">
         <div className="lp-nav-inner">
@@ -83,9 +98,9 @@ export default function Home() {
       <main id="main">
         <section className="lp-hero">
           <div className="lp-hero-copy">
-            <p className="lp-eyebrow">Your AI-powered WhatsApp assistant</p>
+            <p className="lp-eyebrow">WhatsApp AI assistant for small businesses</p>
             <h1>Turn WhatsApp conversations into business growth.</h1>
-            <p className="lp-lead">Replyleaf answers customer questions using your business knowledge, captures enquiries, collects appointment requests for you to confirm, and connects customers with your team whenever they need a person.</p>
+            <p className="lp-lead">Replyleaf is a WhatsApp AI assistant that answers customer questions using your business knowledge, captures enquiries, collects appointment requests for you to confirm, and connects customers with your team whenever they need a person.</p>
             <div className="lp-actions">
               <Link className="btn btn-primary lp-btn-lg" href={ctaHref}>{ctaLabel}</Link>
               <a className="btn btn-secondary lp-btn-lg" href="#how-it-works">See how it works</a>
