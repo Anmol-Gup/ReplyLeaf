@@ -26,3 +26,14 @@ export async function emailAssignee(a: Assignee, m: { kind: "ticket" | "appointm
     return true;
   } catch { return false; }
 }
+
+/** What the "Assign to" dropdown offers. For now a business has one person, its owner, so that is the only choice besides "Unassigned".
+ *  An older assignment to some other email stays visible (so saving never silently drops it) but is marked as no longer a choice. */
+export function assignChoices(ownerEmail: string | null | undefined, current: string): { value: string; label: string }[] {
+  const owner = (ownerEmail ?? "").trim();
+  const opts = [{ value: "", label: "Unassigned" }];
+  if (owner) opts.push({ value: owner, label: `${owner} (you)` });
+  const cur = current.trim();
+  if (cur && cur.toLowerCase() !== owner.toLowerCase()) opts.push({ value: cur, label: `${cur} (earlier assignment)` });
+  return opts;
+}

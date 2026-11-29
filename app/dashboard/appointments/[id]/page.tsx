@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import InlineProp from "../../../../components/InlineProp";
 import Icon, { type IconName } from "../../../../components/Icon";
 import { Badge } from "../../../../components/ui";
+import { assignChoices } from "../../../../lib/assign";
 import { requireClient } from "../../../../lib/auth/session";
 import { emailsByContact } from "../../../../lib/contact-emails";
 import { fmt } from "../../../../lib/dashboard";
@@ -21,7 +22,7 @@ import { addAppointmentNote, deleteAppointment, updateAppointment } from "../act
 export default async function AppointmentDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }> }) {
   const { id } = await params;
   const { notice } = await searchParams;
-  const { db } = await requireClient();
+  const { db, user } = await requireClient();
   const { data: a } = await db.from("appointments").select("*").eq("id", id).maybeSingle();
   if (!a) notFound(); // also what another business's id looks like: RLS returns nothing
 
@@ -94,7 +95,7 @@ export default async function AppointmentDetail({ params, searchParams }: { para
               <InlineProp label="Email" action={updateAppointment} hidden={hidden} emptyText="Click to add" display={email || undefined}
                 controls={[{ name: "customer_email", kind: "email", value: email ?? "", placeholder: "customer@example.com", maxLength: 200 }]} />
               <InlineProp label="Assigned to" action={updateAppointment} hidden={hidden} emptyText="Click to assign" display={(a.assigned_to as string | null) || undefined}
-                controls={[{ name: "assignee_email", kind: "email", value: (a.assigned_to as string | null) ?? "", placeholder: "Email (yours or a teammate's), empty = unassigned", maxLength: 200 }]} />
+                controls={[{ name: "assignee_email", kind: "select", value: (a.assigned_to as string | null) ?? "", options: assignChoices(user.email, (a.assigned_to as string | null) ?? "") }]} />
               <div className="rec-prop"><small>Requested</small><span>{fmt(a.created_at)}</span></div>
               <p className="hint" style={{ marginBottom: 0 }}>Click a value to change it. Nothing is sent to the customer unless you tick &ldquo;Notify customer&rdquo; when changing the status or the agreed time. Assigning emails the person you choose.</p>
             </div>

@@ -7,6 +7,7 @@ import { requireClient } from "../../../../lib/auth/session";
 import { clip, fmt, fmtTime, windowStatus } from "../../../../lib/dashboard";
 import { SOURCE_LABELS, type HandoffSource } from "../../../../lib/handoff";
 import { ago, shortName } from "../../../../lib/notifications";
+import { assignChoices } from "../../../../lib/assign";
 import { listTeam } from "../../../../lib/team";
 import Notice from "../../Notice";
 import { assignHandoff, queueResolve, queueResumeAi, queueTakeOver } from "../actions";
@@ -87,9 +88,11 @@ export default async function HandoffDetail({ params, searchParams }: { params: 
                 {canAct && <form action={queueTakeOver}>{hidden}<SubmitButton pendingText="Taking over...">Take over</SubmitButton></form>}
                 <form action={assignHandoff} className="stack-sm">
                   {hidden}
-                  <label className="field">Assign to (email)
-                    <input name="assignee_email" type="email" maxLength={200} placeholder="you@company.com, or leave empty to unassign" defaultValue={mine ? (user.email ?? "") : (h.assigned_to ?? "")} />
-                    <span className="hint">They get an email with the details. Your own email assigns it to you.</span>
+                  <label className="field">Assign to
+                    <select name="assignee_email" defaultValue={mine ? (user.email ?? "") : (h.assigned_to ?? "")}>
+                      {assignChoices(user.email, mine ? (user.email ?? "") : (h.assigned_to ?? "")).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    <span className="hint">Only the account owner can be chosen for now. Choose Unassigned to remove the assignment.</span>
                   </label>
                   <div><SubmitButton small variant="secondary" pendingText="Saving...">Save assignment</SubmitButton></div>
                 </form>

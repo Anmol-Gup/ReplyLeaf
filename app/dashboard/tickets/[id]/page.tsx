@@ -12,6 +12,7 @@ import { shortName } from "../../../../lib/notifications";
 import { whatsappLink } from "../../../../lib/appointments";
 import { requireClient } from "../../../../lib/auth/session";
 import { fmt } from "../../../../lib/dashboard";
+import { assignChoices } from "../../../../lib/assign";
 import { listTeam } from "../../../../lib/team";
 import {
   allowedStatuses, categoryOptions, describeTicketEvent, notificationOutcome, PRIORITIES, PRIORITY_LABELS, priorityOf, TICKET_LABELS, TICKET_TONES, ticketRef, type TicketStatus,
@@ -111,7 +112,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
                 controls={[{ name: "category", kind: "select", value: t.category ?? "", options: [{ value: "", label: "Not set" }, ...categories.map((c) => ({ value: c, label: c }))] }]} />
               <InlineProp label="Assigned to" action={updateTicket} hidden={hidden} emptyText="Click to assign"
                 display={assignedLabel ?? (t.assigned_user_id ? "Former team member" : (t.assigned_to as string | null)) ?? undefined}
-                controls={[{ name: "assignee_email", kind: "email", value: t.assigned_user_id === user.id ? (user.email ?? "") : (t.assigned_to as string | null) ?? "", placeholder: "Email (yours or a teammate's), empty = unassigned", maxLength: 200 }]} />
+                controls={[{ name: "assignee_email", kind: "select", value: t.assigned_user_id === user.id ? (user.email ?? "") : (t.assigned_to as string | null) ?? "", options: assignChoices(user.email, t.assigned_user_id === user.id ? (user.email ?? "") : (t.assigned_to as string | null) ?? "") }]} />
               <div className="rec-prop"><small>Raised</small><span>{fmt(t.created_at)}</span></div>
               {t.resolved_at && <div className="rec-prop"><small>Resolved</small><span>{fmt(t.resolved_at)}</span></div>}
               <p className="hint" style={{ marginBottom: 0 }}>Click a value to change it. Nothing is sent to the customer unless you tick &ldquo;Notify customer&rdquo; when changing the status.</p>

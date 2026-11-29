@@ -145,3 +145,15 @@ test("an AI failure while the chat waits for a person never throws and sends not
   await notifyClosedWhilePaused("v1", "person please", t.deps, t.at);
   assert.equal(t.sent.length, 0);
 });
+
+// ---- "Assign to" dropdown: only the owner for now
+import { assignChoices } from "../lib/assign";
+
+test("assign dropdown offers Unassigned and the owner only; an earlier assignment stays visible", () => {
+  assert.deepEqual(assignChoices("owner@biz.com", ""), [{ value: "", label: "Unassigned" }, { value: "owner@biz.com", label: "owner@biz.com (you)" }]);
+  assert.equal(assignChoices("owner@biz.com", "OWNER@biz.com").length, 2); // the owner is not listed twice
+  const withOld = assignChoices("owner@biz.com", "old@x.com");
+  assert.equal(withOld.length, 3);
+  assert.deepEqual(withOld[2], { value: "old@x.com", label: "old@x.com (earlier assignment)" });
+  assert.deepEqual(assignChoices(null, ""), [{ value: "", label: "Unassigned" }]);
+});
