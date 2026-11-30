@@ -100,9 +100,9 @@ export default function Home() {
           <div className="lp-hero-copy">
             <p className="lp-eyebrow">WhatsApp AI assistant for small businesses</p>
             <h1>Turn WhatsApp conversations into business growth.</h1>
-            <p className="lp-lead">Replyleaf is a WhatsApp AI assistant that answers customer questions using your business knowledge, captures enquiries, collects appointment requests for you to confirm, and connects customers with your team whenever they need a person.</p>
+            <p className="lp-lead">Replyleaf is a WhatsApp AI assistant that helps you turn customer conversations into business growth. It answers customer questions using your business knowledge, captures enquiries, collects appointment requests for you to confirm, and connects customers with your team whenever they need a person.</p>
             <div className="lp-actions">
-              <Link className="btn btn-primary lp-btn-lg" href={ctaHref}>{ctaLabel}</Link>
+              <Link className="btn btn-primary lp-btn-lg" href={ctaHref}>Create your account</Link>
               <a className="btn btn-secondary lp-btn-lg" href="#how-it-works">See how it works</a>
             </div>
             <p className="lp-fine">No complicated setup. Your customers continue chatting on WhatsApp, in plain text.</p>

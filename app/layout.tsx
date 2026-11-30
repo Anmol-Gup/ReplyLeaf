@@ -6,7 +6,7 @@ import { PRODUCT_NAME } from "../lib/brand";
 import { siteUrl } from "../lib/site";
 
 const TITLE = "WhatsApp AI Assistant for Small Businesses";
-const DESCRIPTION = "Replyleaf is a WhatsApp AI assistant for small businesses. It answers customer questions from your knowledge, captures leads, collects appointment requests and hands chats to your team.";
+const DESCRIPTION = "Replyleaf is a WhatsApp AI assistant for small businesses. It answers customer questions, captures leads and collects appointment requests.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
