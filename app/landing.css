@@ -117,3 +117,11 @@
 .lp-demo { padding-top: 24px; }
 .lp-video { max-width: 960px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #0b141a; box-shadow: 0 30px 70px rgba(16, 36, 26, 0.2), 0 0 0 1px rgba(16, 36, 26, 0.1); }
 .lp-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0b141a; }
+
+/* FAQ: plain, always-open questions and answers (easy to read and easy for search and AI engines to pick up) */
+.lp-faq { width: calc(100% - 40px); max-width: 860px; }
+.lp-faq-list { margin: 0; display: grid; gap: 12px; }
+.lp-faq-item { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.lp-faq-item dt { margin: 0; }
+.lp-faq-item h3 { font-size: 1.05rem; line-height: 1.3; color: var(--forest); margin: 0; }
+.lp-faq-item dd { margin: 8px 0 0; color: var(--soft-text); line-height: 1.6; }

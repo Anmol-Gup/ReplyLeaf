@@ -1,0 +1,19 @@
+# Replyleaf
+
+> Replyleaf is a WhatsApp AI assistant for small businesses. It answers customer questions on WhatsApp using the business's own information, captures enquiries as leads, collects appointment requests for the owner to confirm, logs support problems as tickets, and hands the chat to a person when a customer asks for one.
+
+Key facts:
+- Works with a WhatsApp Business number connected through Meta's official WhatsApp Business Platform. A number in the WhatsApp Business app can stay in use on the phone.
+- The business adds its own AI key (Google Gemini or OpenAI) and pays the AI provider directly. WhatsApp (Meta) charges for messages separately.
+- Appointments are requests that the owner confirms. There is no calendar connection, and the assistant never says a time is free or booked.
+- The owner follows conversations, contacts, leads, appointments, tickets and human handoffs in one dashboard, and can take over any chat.
+- Replyleaf is in beta and free for now. The price will be announced before any charge starts.
+
+## Pages
+- [Home](https://replyleaf.vercel.app/): what Replyleaf does, a product demo, how it works and frequently asked questions.
+- [Client guide](https://replyleaf.vercel.app/guide): connecting a WhatsApp number, WhatsApp charges and payment, the AI key, and how appointments, tickets and leads work.
+- [Privacy Policy](https://replyleaf.vercel.app/privacy): what data is collected, who processes it and how long it is kept.
+- [Terms of Service](https://replyleaf.vercel.app/terms)
+
+## Optional
+- [Sitemap](https://replyleaf.vercel.app/sitemap.xml)

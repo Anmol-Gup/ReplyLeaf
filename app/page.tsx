@@ -4,6 +4,7 @@ import Icon, { type IconName } from "../components/Icon";
 import Logo from "../components/Logo";
 import ChatPreview from "../components/landing/ChatPreview";
 import LandingMenu from "../components/landing/LandingMenu";
+import { FAQS } from "../lib/faq";
 import { LEGAL_NAME, PRODUCT_NAME, privacyUrl, supportEmail, termsUrl } from "../lib/brand";
 import { signupMode } from "../lib/signup";
 import { siteUrl } from "../lib/site";
@@ -21,6 +22,7 @@ const NAV_LINKS = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#use-cases", label: "Use cases" },
+  { href: "#faq", label: "FAQ" },
 ];
 
 const FEATURES: { icon: IconName; label: string; title: string; text: string }[] = [
@@ -55,7 +57,7 @@ const CONTROL_POINTS = [
   "Take over any chat in one click. The assistant goes quiet while you reply.",
   "Hand the chat back to the assistant when you're finished.",
   "Get an email for new leads and for chats that need a person, with a summary of what the customer wants.",
-  "Assign a chat, ticket or appointment to a teammate by typing their email. They get an email with the details.",
+  "Assign each ticket, appointment or handoff to yourself, so you always know what needs you.",
   "See WhatsApp usage in your dashboard. Meta bills WhatsApp messaging separately to your own account, and Replyleaf shows what you have used against the free allowance.",
 ];
 
@@ -66,6 +68,7 @@ const structuredData = () => JSON.stringify({
     { "@type": "Organization", name: LEGAL_NAME, url: siteUrl(), logo: `${siteUrl()}/replyleaf/logo.png` },
     { "@type": "SoftwareApplication", name: PRODUCT_NAME, url: siteUrl(), applicationCategory: "BusinessApplication", operatingSystem: "Web",
       description: "A WhatsApp AI assistant for small businesses: answers customer questions from your knowledge, captures leads, collects appointment requests and hands chats to your team." },
+    { "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ],
 }).replace(/</g, "\\u003c");
 
@@ -184,6 +187,21 @@ export default function Home() {
               <li key={p}><span className="lp-check" aria-hidden="true"><Icon name="check" size={14} /></span>{p}</li>
             ))}
           </ul>
+        </section>
+
+        <section id="faq" className="lp-section lp-faq" aria-labelledby="lp-faq-title">
+          <div className="lp-section-head">
+            <p className="lp-eyebrow">FAQ</p>
+            <h2 id="lp-faq-title">Frequently asked questions about Replyleaf.</h2>
+          </div>
+          <dl className="lp-faq-list">
+            {FAQS.map((f) => (
+              <div key={f.q} className="lp-faq-item">
+                <dt><h3>{f.q}</h3></dt>
+                <dd>{f.a}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section className="lp-cta" aria-labelledby="lp-cta-title">
