@@ -3,6 +3,7 @@ import Link from "next/link";
 import Icon, { type IconName } from "../components/Icon";
 import Logo from "../components/Logo";
 import ChatPreview from "../components/landing/ChatPreview";
+import FaqList from "../components/landing/FaqList";
 import LandingMenu from "../components/landing/LandingMenu";
 import { FAQS } from "../lib/faq";
 import { LEGAL_NAME, PRODUCT_NAME, privacyUrl, supportEmail, termsUrl } from "../lib/brand";
@@ -199,14 +200,7 @@ export default function Home() {
             <p className="lp-eyebrow">FAQ</p>
             <h2 id="lp-faq-title">Frequently asked questions about Replyleaf.</h2>
           </div>
-          <dl className="lp-faq-list">
-            {FAQS.map((f) => (
-              <div key={f.q} className="lp-faq-item">
-                <dt><h3>{f.q}</h3></dt>
-                <dd>{f.a}</dd>
-              </div>
-            ))}
-          </dl>
+          <FaqList items={FAQS} />
         </section>
 
         <section className="lp-cta" aria-labelledby="lp-cta-title">
