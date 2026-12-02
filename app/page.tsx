@@ -108,6 +108,11 @@ export default function Home() {
               <Link className="btn btn-primary lp-btn-lg" href={ctaHref}>Create your account</Link>
               <a className="btn btn-secondary lp-btn-lg" href="#how-it-works">See how it works</a>
             </div>
+            <a className="lp-ph-badge" href="https://www.producthunt.com/products/replyleaf?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-replyleaf" target="_blank" rel="noopener noreferrer">
+              {/* Product Hunt's own badge image: it is served by Product Hunt, so a plain img is what it expects. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="Replyleaf - WhatsApp AI assistant for small businesses | Product Hunt" width={250} height={54} src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1338926&theme=light&t=1796145118104" />
+            </a>
             <p className="lp-fine">No complicated setup. Your customers continue chatting on WhatsApp, in plain text.</p>
           </div>
           <ChatPreview />
