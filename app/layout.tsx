@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   keywords: ["WhatsApp AI assistant", "WhatsApp automation", "WhatsApp chatbot for business", "WhatsApp customer support", "WhatsApp Business API", "AI customer replies", "appointment requests on WhatsApp"],
   applicationName: PRODUCT_NAME,
-  openGraph: { type: "website", siteName: PRODUCT_NAME, title: `${TITLE} | ${PRODUCT_NAME}`, description: DESCRIPTION, url: "/", images: [{ url: "/og-image-v2.png", width: 1200, height: 630, alt: `${PRODUCT_NAME}: ${TITLE}` }] },
-  twitter: { card: "summary_large_image", title: `${TITLE} | ${PRODUCT_NAME}`, description: DESCRIPTION, images: ["/og-image-v2.png"] },
+  openGraph: { type: "website", siteName: PRODUCT_NAME, title: `${TITLE} | ${PRODUCT_NAME}`, description: DESCRIPTION, url: "/", images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${PRODUCT_NAME}: ${TITLE}` }] },
+  twitter: { card: "summary_large_image", title: `${TITLE} | ${PRODUCT_NAME}`, description: DESCRIPTION, images: ["/og-image.png"] },
 };
 
 // Light theme only: tells the browser never to draw form controls, scrollbars or the page dark.
