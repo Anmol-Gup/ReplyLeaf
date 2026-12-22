@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "WhatsApp AI Assistant Guides",
   description: DESCRIPTION,
   alternates: { canonical: "/guides" },
+  twitter: { card: "summary_large_image", title: "WhatsApp AI Assistant Guides | Replyleaf", description: DESCRIPTION, images: ["/og-image.png"] },
   openGraph: { type: "website", title: "WhatsApp AI Assistant Guides | Replyleaf", description: DESCRIPTION, url: "/guides", images: [{ url: "/og-image.png", width: 1200, height: 630 }] },
 };
 

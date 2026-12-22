@@ -13,6 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: g.title,
     description: g.description,
     alternates: { canonical: `/guides/${g.slug}` },
+    twitter: { card: "summary_large_image", title: `${g.title} | Replyleaf`, description: g.description, images: ["/og-image.png"] },
     openGraph: { type: "article", title: `${g.title} | Replyleaf`, description: g.description, url: `/guides/${g.slug}`, publishedTime: g.published, modifiedTime: g.modified, images: [{ url: "/og-image.png", width: 1200, height: 630 }] },
   };
 }

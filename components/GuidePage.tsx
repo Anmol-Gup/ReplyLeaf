@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import { PRODUCT_NAME, LEGAL_NAME } from "../lib/brand";
-import { GUIDES, type Guide } from "../lib/guides";
+import { CLIENT_GUIDE_SECTION, GUIDES, type Guide } from "../lib/guides";
 import { siteUrl } from "../lib/site";
+
+const longDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 // A readable help article: the question as the H1, a short direct answer first, then the details, a short FAQ and related guides.
 export default function GuidePage({ guide }: { guide: Guide }) {
@@ -21,6 +23,7 @@ export default function GuidePage({ guide }: { guide: Guide }) {
       { "@type": "FAQPage", mainEntity: guide.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     ],
   }).replace(/</g, "\\u003c");
+  const full = CLIENT_GUIDE_SECTION[guide.slug];
   const related = guide.related.map((s) => GUIDES.find((g) => g.slug === s)).filter((g): g is Guide => !!g);
 
   return (
@@ -35,8 +38,13 @@ export default function GuidePage({ guide }: { guide: Guide }) {
           <Link href="/">Home</Link> &rsaquo; <Link href="/guides">Guides</Link> &rsaquo; {guide.title}
         </nav>
         <h1>{guide.h1}</h1>
-        <p className="muted">Published {guide.published} &middot; Updated {guide.modified}</p>
+        <p className="muted">Published {longDate(guide.published)}{guide.modified !== guide.published && <> &middot; Updated {longDate(guide.modified)}</>}</p>
         <p style={{ fontSize: "1.08rem", background: "var(--brand-soft, #e3f4eb)", borderRadius: 10, padding: "14px 16px" }}>{guide.answer}</p>
+        {full && (
+          <p className="muted" style={{ fontSize: "0.95rem" }}>
+            Want every step? The <a href={`/guide#${full.hash}`}>client guide</a> covers {full.label} in full detail.
+          </p>
+        )}
         {guide.sections.map((s) => (
           <section key={s.h2}>
             <h2>{s.h2}</h2>

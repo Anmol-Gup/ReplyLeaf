@@ -149,3 +149,13 @@ export const GUIDES: Guide[] = [
 ];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);
+
+// Where each article's full, step-by-step version lives in the client guide (public/guide.html, served at /guide).
+export const CLIENT_GUIDE_SECTION: Record<string, { hash: string; label: string }> = {
+  "how-to-set-up-a-whatsapp-ai-assistant": { hash: "checklist", label: "the setup checklist" },
+  "whatsapp-ai-assistant-cost": { hash: "costs", label: "the three separate costs" },
+  "use-whatsapp-business-app-with-ai-assistant": { hash: "number", label: "choosing your WhatsApp number" },
+  "whatsapp-appointment-requests": { hash: "requests", label: "appointments, tickets and leads" },
+  "capture-leads-on-whatsapp": { hash: "requests", label: "appointments, tickets and leads" },
+  "whatsapp-ai-human-handoff": { hash: "daily", label: "day-to-day use, including taking over chats" },
+};
