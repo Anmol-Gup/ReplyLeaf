@@ -219,6 +219,7 @@ export default function Home() {
           <nav aria-label="Product" className="lp-footer-col">
             <h2>Product</h2>
             {NAV_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+            <a href="/guides">Guides</a>
           </nav>
           {(support || privacy || terms) && (
             <nav aria-label="Company" className="lp-footer-col">

@@ -2,4 +2,4 @@
 export const siteUrl = (): string => (process.env.SITE_URL?.trim() || "https://replyleaf.vercel.app").replace(/\/+$/, "");
 
 /** The pages that search engines may list. Everything behind a login is left out. */
-export const PUBLIC_PATHS = ["/", "/guide", "/privacy", "/terms"] as const;
+export const PUBLIC_PATHS = ["/", "/guide", "/guides", "/privacy", "/terms"] as const;

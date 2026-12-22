@@ -12,8 +12,17 @@ Key facts:
 ## Pages
 - [Home](https://replyleaf.vercel.app/): what Replyleaf does, a product demo, how it works and frequently asked questions.
 - [Client guide](https://replyleaf.vercel.app/guide): connecting a WhatsApp number, WhatsApp charges and payment, the AI key, and how appointments, tickets and leads work.
+- [Guides](https://replyleaf.vercel.app/guides): plain answers on WhatsApp AI assistants for small businesses.
 - [Privacy Policy](https://replyleaf.vercel.app/privacy): what data is collected, who processes it and how long it is kept.
 - [Terms of Service](https://replyleaf.vercel.app/terms)
+
+## Guides
+- [How do I set up a WhatsApp AI assistant for my business?](https://replyleaf.vercel.app/guides/how-to-set-up-a-whatsapp-ai-assistant): The steps for a small business to set up a WhatsApp AI assistant: connect a number, add your business information, and switch on what it should do.
+- [How much does a WhatsApp AI assistant cost a small business?](https://replyleaf.vercel.app/guides/whatsapp-ai-assistant-cost): What a WhatsApp AI assistant costs a small business: the assistant itself, the AI provider, and Meta's WhatsApp messaging charges, and who bills each one.
+- [Can I keep using the WhatsApp Business app with an AI assistant?](https://replyleaf.vercel.app/guides/use-whatsapp-business-app-with-ai-assistant): Can you keep using the WhatsApp Business app after connecting an AI assistant? How a shared number works and when a separate number is simpler.
+- [How do I handle appointment requests on WhatsApp?](https://replyleaf.vercel.app/guides/whatsapp-appointment-requests): How a WhatsApp AI assistant collects appointment requests for the owner to confirm, and why it never says a time is free or booked.
+- [How do I capture leads from WhatsApp conversations?](https://replyleaf.vercel.app/guides/capture-leads-on-whatsapp): How a small business can capture enquiries from WhatsApp conversations as leads, and follow them up from one dashboard.
+- [When should an AI assistant hand a WhatsApp chat to a person?](https://replyleaf.vercel.app/guides/whatsapp-ai-human-handoff): When a WhatsApp AI assistant should step aside for a person, and how handoff, take over and hand back work in Replyleaf.
 
 ## Optional
 - [Sitemap](https://replyleaf.vercel.app/sitemap.xml)
