@@ -7,3 +7,7 @@ node_modules
 next-env.d.ts
 .vercel
 .env*
+
+# local-only
+brag-output/
+agenterprises-knowledge-base.md
