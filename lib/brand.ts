@@ -2,7 +2,8 @@
 export const COMPANY_NAME = "AG Enterprises and Technologies";
 export const PRODUCT_NAME = "Replyleaf";
 
-export const LEGAL_NAME = `${COMPANY_NAME} (OPC) Pvt. Ltd.`;
+export const LEGAL_NAME = `${COMPANY_NAME} (OPC) Private Limited`;
+export const COMPANY_URL = "https://agenterprisestech.vercel.app";
 
 // Footer and sign-up links. Server-side env vars (read per request, so no rebuild is needed to change them).
 // The older NEXT_PUBLIC_ names still work. When a URL is unset the link is hidden, not shown dead.

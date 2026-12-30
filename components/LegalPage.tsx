@@ -1,3 +1,4 @@
+import CompanyLine from "./CompanyLine";
 import Link from "next/link";
 import Logo from "./Logo";
 import { PRODUCT_NAME } from "../lib/brand";
@@ -15,6 +16,7 @@ export default function LegalPage({ title, children }: { title: string; children
         <h1>{title}</h1>
         <p className="muted">Last updated {LEGAL_UPDATED}</p>
         {children}
+        <CompanyLine className="muted" />
       </main>
     </div>
   );

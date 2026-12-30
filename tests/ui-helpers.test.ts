@@ -40,7 +40,7 @@ test("clip shortens long text only", () => {
 
 test("brand name and optional legal links", () => {
   assert.equal(COMPANY_NAME, "AG Enterprises and Technologies");
-  assert.equal(LEGAL_NAME, "AG Enterprises and Technologies (OPC) Pvt. Ltd.");
+  assert.equal(LEGAL_NAME, "AG Enterprises and Technologies (OPC) Private Limited");
   const names = ["PRIVACY_POLICY_URL", "TERMS_URL", "SUPPORT_EMAIL", "NEXT_PUBLIC_PRIVACY_POLICY_URL", "NEXT_PUBLIC_TERMS_URL", "NEXT_PUBLIC_CONTACT_EMAIL"];
   const saved = Object.fromEntries(names.map((n) => [n, process.env[n]]));
   try {

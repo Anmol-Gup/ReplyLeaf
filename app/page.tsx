@@ -7,6 +7,7 @@ import FaqList from "../components/landing/FaqList";
 import LandingMenu from "../components/landing/LandingMenu";
 import { FAQS } from "../lib/faq";
 import { LEGAL_NAME, PRODUCT_NAME, privacyUrl, supportEmail, termsUrl } from "../lib/brand";
+import CompanyLine from "../components/CompanyLine";
 import { signupMode } from "../lib/signup";
 import { siteUrl } from "../lib/site";
 import "./landing.css";
@@ -230,7 +231,7 @@ export default function Home() {
             </nav>
           )}
         </div>
-        <p className="lp-footer-legal">&copy; {new Date().getFullYear()} {LEGAL_NAME}</p>
+        <CompanyLine className="lp-footer-legal" />
       </footer>
     </div>
   );

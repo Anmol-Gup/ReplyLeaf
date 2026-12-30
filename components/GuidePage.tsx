@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "./Logo";
+import CompanyLine from "./CompanyLine";
 import { PRODUCT_NAME, LEGAL_NAME } from "../lib/brand";
 import { CLIENT_GUIDE_SECTION, GUIDES, type Guide } from "../lib/guides";
 import { siteUrl } from "../lib/site";
@@ -59,6 +60,7 @@ export default function GuidePage({ guide }: { guide: Guide }) {
         <h2>Related guides</h2>
         <ul>{related.map((r) => <li key={r.slug}><Link href={`/guides/${r.slug}`}>{r.h1}</Link></li>)}</ul>
         <p><Link href="/guides">All guides</Link></p>
+        <CompanyLine className="muted" />
       </main>
     </div>
   );
