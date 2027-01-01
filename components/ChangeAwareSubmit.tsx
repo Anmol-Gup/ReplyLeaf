@@ -23,7 +23,6 @@ export default function ChangeAwareSubmit({ children, pendingText }: { children:
     <>
       <span ref={marker} hidden />
       <SubmitButton pendingText={pendingText} disabled={!changed}>{children}</SubmitButton>
-      {!changed && <span className="hint" style={{ marginLeft: 10 }}>No changes to save yet.</span>}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import Link from "next/link";
 import MultiSelectFilter from "../../../components/MultiSelectFilter";
 import BulkDelete from "../../../components/BulkDelete";
@@ -22,6 +23,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
   const { selected: statuses, explicit } = effectiveSelection(statusRaw, APPOINTMENT_STATUSES, []);
   const onlyUpcoming = upcomingRaw === "1";
   const { db } = await requireClient(); // RLS: only this business's rows can come back
+  const zone = await requireZone();
   const today = new Date().toISOString().slice(0, 10);
 
   const { data, error } = await db.from("appointments")
@@ -68,7 +70,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
                   <td>{r.purpose}</td>
                   <td>{whenText(r.scheduled_date ?? r.preferred_date, r.scheduled_time ?? r.preferred_time) || "-"}</td>
                   <td><Badge tone={STATUS_TONES[r.status]}>{STATUS_LABELS[r.status]}</Badge></td>
-                  <td>{fmtDay(r.created_at)}</td>
+                  <td>{fmtDay(r.created_at, zone)}</td>
                   <td><Link className="btn btn-secondary btn-sm" href={`/dashboard/appointments/${r.id}#edit`}>Edit</Link></td>
                 </tr>
               ))}

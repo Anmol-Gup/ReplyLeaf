@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import Link from "next/link";
 import MultiSelectFilter from "../../../components/MultiSelectFilter";
 import BulkDelete from "../../../components/BulkDelete";
@@ -24,6 +25,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const onlyDue = dueRaw === "1"; // the Overview's "Follow-ups due" opens this view
   const { selected: statuses, explicit } = effectiveSelection(statusRaw, LEAD_STATUSES, []); // nothing chosen = every status
   const { db, clientId } = await requireClient(); // RLS: only this business's rows can come back
+  const zone = await requireZone();
   const { data: biz } = await db.from("clients").select("workflow_settings").eq("id", clientId).maybeSingle();
   const today = todayInZone(new Date(), parseWorkflowSettings(biz?.workflow_settings).appointments.timezone); // the same "today" the Overview counts with
 
@@ -84,7 +86,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
                   <td>{r.timeline ?? "-"}</td>
                   <td><Badge tone={LEAD_TONES[r.status]}>{LEAD_LABELS[r.status]}</Badge></td>
                   <td>{r.follow_up_at ? <span className={isOpenLead(r.status) && r.follow_up_at <= today ? "due" : undefined}>{r.follow_up_at}</span> : "-"}</td>
-                  <td>{fmtDay(r.created_at)}</td>
+                  <td>{fmtDay(r.created_at, zone)}</td>
                   <td><Link className="btn btn-secondary btn-sm" href={`/dashboard/leads/${r.id}#edit`}>Edit</Link></td>
                 </tr>
               ))}

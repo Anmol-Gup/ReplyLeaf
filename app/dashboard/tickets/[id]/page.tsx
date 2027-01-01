@@ -1,3 +1,4 @@
+import { requireZone } from "../../../../lib/auth/zone";
 import CustomerCard from "../../../../components/CustomerCard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,6 +34,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
   const { id } = await params;
   const { notice } = await searchParams;
   const { db, clientId, user } = await requireClient();
+  const zone = await requireZone();
   const { data: t } = await db.from("tickets").select("*").eq("id", id).maybeSingle();
   if (!t) notFound(); // also what another business's id looks like: RLS returns nothing
 
@@ -80,7 +82,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
         <span className="rec-ico rec-ticket rec-big" aria-hidden="true"><Icon name="alert" size={24} /></span>
         <div className="rec-who">
           <h1>{ticketRef(t.id)}: {t.subject}</h1>
-          <p className="muted">Raised {fmt(t.created_at)}</p>
+          <p className="muted">Raised {fmt(t.created_at, zone)}</p>
           <div className="row" style={{ marginTop: 8 }}>
             <Badge tone={TICKET_TONES[status]}>{TICKET_LABELS[status]}</Badge>
             {priority === "high" ? <Badge tone="danger">High priority</Badge> : <Badge>{PRIORITY_LABELS[priority]} priority</Badge>}
@@ -113,8 +115,8 @@ export default async function TicketDetail({ params, searchParams }: { params: P
               <InlineProp label="Assigned to" action={updateTicket} hidden={hidden} emptyText="Click to assign"
                 display={assignedLabel ?? (t.assigned_user_id ? "Former team member" : (t.assigned_to as string | null)) ?? undefined}
                 controls={[{ name: "assignee_email", kind: "select", value: t.assigned_user_id === user.id ? (user.email ?? "") : (t.assigned_to as string | null) ?? "", options: assignChoices(user.email, t.assigned_user_id === user.id ? (user.email ?? "") : (t.assigned_to as string | null) ?? "") }]} />
-              <div className="rec-prop"><small>Raised</small><span>{fmt(t.created_at)}</span></div>
-              {t.resolved_at && <div className="rec-prop"><small>Resolved</small><span>{fmt(t.resolved_at)}</span></div>}
+              <div className="rec-prop"><small>Raised</small><span>{fmt(t.created_at, zone)}</span></div>
+              {t.resolved_at && <div className="rec-prop"><small>Resolved</small><span>{fmt(t.resolved_at, zone)}</span></div>}
               <p className="hint" style={{ marginBottom: 0 }}>Click a value to change it. Nothing is sent to the customer unless you tick &ldquo;Notify customer&rdquo; when changing the status.</p>
             </div>
           </details>

@@ -111,7 +111,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:24px}
 
   <h3>If you keep the WhatsApp Business app (coexistence)</h3>
   <ul>
-    <li>When you <b>reply yourself from the phone</b>, the assistant steps aside for that chat. It shows as "waiting for human" in Conversations.</li>
+    <li>When you <b>reply yourself from the phone</b>, the assistant steps aside for that chat. It shows as "waiting for human" in Chats.</li>
     <li>To hand the chat back to the assistant, press <b>Resume assistant</b> in the dashboard.</li>
     <li>Open the WhatsApp Business app on your phone <b>every week or two</b>. WhatsApp can disconnect the link if the app stays unused for a long time. Details: <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" target="_blank" rel="noopener">WhatsApp's guide for Business app users</a>.</li>
     <li>Group chats are not connected. Only one-to-one customer chats are.</li>
@@ -130,9 +130,25 @@ footer{color:var(--muted);font-size:.85rem;margin-top:24px}
     <li>If the customer has been silent for more than 24 hours, a normal reply is not sent. The dashboard marks it "not sent" and shows a warning.</li>
   </ul>
 
-  <h3>Add a payment method for WhatsApp charges</h3>
+  <h3>What counts toward the free messages</h3>
+  <p>Each phone number gets <b>1,000 free messages a month</b> (service messages: replies sent within 24 hours of the customer's last message).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Message</th><th>Counts?</th></tr></thead>
+    <tbody>
+      <tr><td>A customer writes to you</td><td>No</td></tr>
+      <tr><td>The assistant replies</td><td>Yes, each reply</td></tr>
+      <tr><td>You reply from the Replyleaf dashboard</td><td>Yes</td></tr>
+      <tr><td>You reply from the WhatsApp Business app on your phone</td><td>No</td></tr>
+      <tr><td>You message first, or after 24 hours</td><td>No. It needs an approved template, charged separately, which Replyleaf does not send</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Example:</b> a customer sends "Hi", "Haircut price?" and "Open today?" quickly, and the assistant answers all three in one reply. That is <b>1</b> of your 1,000. Two more questions with two replies makes <b>3</b>.</p>
+  <p class="sub">The count starts again every month. After 1,000, each reply is charged by Meta, and without a payment method it is not delivered.</p>
+
+  <h3 id="meta-payment">Add a payment method for WhatsApp charges</h3>
   <p>Meta may ask for a payment method on your WhatsApp Business account. Charges beyond the free allowance go to it. Menu names can differ a little by country and account.</p>
   <ol class="steps">
+    <li>Shortcut: open <a href="https://business.facebook.com/latest/billing_hub/payment_methods" target="_blank" rel="noopener">Meta payment methods</a>, choose your WhatsApp account and add a card. The longer way is below.</li>
     <li>Open <b>Meta Business Settings</b> (business.facebook.com) and sign in with the account that owns your WhatsApp Business account.</li>
     <li>Go to <b>Accounts → WhatsApp accounts</b> and select your WhatsApp Business account.</li>
     <li>Open <b>Payment settings</b> and click <b>Add payment method</b>. Enter your card details and save.</li>
@@ -165,31 +181,45 @@ footer{color:var(--muted);font-size:.85rem;margin-top:24px}
     <li>Replyleaf checks it with the provider, then stores it encrypted. Only the last four characters are ever shown again.</li>
   </ol>
   <ul>
-    <li>If the key is missing or refused, the assistant switches off. Customers get a short "our team will reply" message and the chat moves to <b>Human handoff</b>, so nothing is lost. You are emailed once a day. Saving a working key turns it back on.</li>
-    <li>If the AI provider is briefly down, the customer gets one friendly "temporary delay" message and the reply follows when it recovers. After about 10 minutes the chat goes to Human handoff.</li>
+    <li>If the key is missing or refused, the assistant switches off. Customers get a short "our team will reply" message and the chat moves to <b>Needs a person</b>, so nothing is lost. You are emailed once a day. Saving a working key turns it back on.</li>
+    <li>If the AI provider is briefly down, the customer gets one friendly "temporary delay" message and the reply follows when it recovers. After about 10 minutes the chat goes to Needs a person.</li>
   </ul>
+
+  <h3 id="paid-key">Use a paid AI key</h3>
+  <p>On Google's free Gemini tier, what you send, including customers' messages, can be used to improve Google's products. To turn on billing:</p>
+  <ol class="steps">
+    <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> with the same Google account that made your key.</li>
+    <li>Find your key in the list and choose the option to set up billing for its project. Menu names can differ a little.</li>
+    <li>Add a billing account and a payment card in Google Cloud.</li>
+    <li>Back in AI Studio, check that the project no longer shows as free tier. Your key stays the same.</li>
+  </ol>
+  <p class="sub">Using OpenAI? Add a payment method on your OpenAI account's billing page.</p>
 
   <h3>Teach it your business</h3>
   <ul>
-    <li><b>Knowledge base → core knowledge</b> is always read. Put your services, prices, address, hours and <b>contact email and phone</b> there. The assistant only knows what is written there and never makes up a number or an email.</li>
-    <li>Longer material (brochures, FAQs) goes in as documents. The assistant picks the relevant parts for each question.</li>
-    <li>Update the knowledge whenever prices or hours change.</li>
+    <li>Open <b>About your business</b> and download the example file. Type your own services, prices, timings, address, <b>contact email and phone</b> and common questions over it.</li>
+    <li>Upload it, check the text, and press <b>Save</b>. The assistant only knows what is written there and never makes up a number or an email.</li>
+    <li>When something changes, edit your file and upload it again. The new file replaces the old one.</li>
+    <li>Use <b>Try your assistant</b> on the same page to see how it answers before customers do.</li>
   </ul>
+
+  <h3>Who gets a reply</h3>
+  <p>Everyone who messages you, except obvious adverts and forwards. For friends or family, open the chat and press <b>Don't auto-reply</b>.</p>
 
   <h3>What it can do</h3>
   <div class="scroll"><table>
     <thead><tr><th>Feature</th><th>What happens</th></tr></thead>
     <tbody>
-      <tr><td>Answer questions</td><td>From your knowledge base, any time, in the customer's language.</td></tr>
+      <tr><td>Answer questions</td><td>From your business file, any time, in the customer's language.</td></tr>
       <tr><td>Appointment requests</td><td>Collects purpose, date, time and name. You accept or reject on the Appointments page. It never says a slot is confirmed.</td></tr>
       <tr><td>Enquiries and leads</td><td>Collects what the customer needs and adds a lead. You get an email.</td></tr>
       <tr><td>Support tickets</td><td>Asks only what your team needs and opens a ticket.</td></tr>
-      <tr><td>Human handoff</td><td>When a customer asks for a person, the assistant steps aside for that chat only and you are emailed.</td></tr>
+      <tr><td>Needs a person</td><td>When a customer asks for a person, the assistant steps aside for that chat only and you are emailed.</td></tr>
     </tbody>
   </table></div>
 
-  <h3>Business hours</h3>
-  <p>Set your working days, time zone and hours in <b>Settings → Workflows → Business hours</b>. Appointments have their own hours in the Appointment requests card. After hours, the assistant still answers normal questions. Only when someone asks for a person does it say you are away, when you are back, and share your contact details from the knowledge base.</p>
+  <h3>Opening hours</h3>
+  <p>Set your working days, time zone and hours in <b>Settings → Workflows → Opening hours</b>. Appointments use the same hours unless you untick that box. After hours, the assistant still answers normal questions. Only when someone asks for a person does it say you are away, when you are back, and share the contact details from your business file.</p>
 </section>
 
 <section id="requests">
@@ -228,14 +258,14 @@ footer{color:var(--muted);font-size:.85rem;margin-top:24px}
         <li>The same enquiry sent twice is saved once.</li>
       </ul></div>
   </div>
-  <div class="note">If a request cannot be saved for any reason, the customer is told your team will follow up and the chat goes to Human handoff, so nothing is lost.</div>
+  <div class="note">If a request cannot be saved for any reason, the customer is told your team will follow up and the chat goes to Needs a person, so nothing is lost.</div>
 </section>
 
 <section id="daily">
   <h2>Day to day</h2>
   <ul>
-    <li><b>Conversations</b>: see every chat. Use <b>Take over</b> to reply yourself. The assistant stays silent in that chat until you hand it back.</li>
-    <li><b>Human handoff</b>: chats that need a person. Reply within the 24-hour window.</li>
+    <li><b>Chats</b>: see every chat. Use <b>Take over</b> to reply yourself. The assistant stays silent in that chat until you hand it back.</li>
+    <li><b>Needs a person</b>: chats that need a person. Reply within the 24-hour window.</li>
     <li><b>Usage</b>: replies, tokens and WhatsApp messages this month.</li>
     <li><b>Contacts</b>: edit a customer's details, or delete a person's data on request.</li>
   </ul>
@@ -248,8 +278,9 @@ footer{color:var(--muted);font-size:.85rem;margin-top:24px}
     <li><label><input type="checkbox" id="c2"> Decide which number to use (a new business-only number is best; never share it personally).</label></li>
     <li><label><input type="checkbox" id="c3"> Connect WhatsApp on the Connect page and finish Meta's steps.</label></li>
     <li><label><input type="checkbox" id="c4"> Add your AI key in Settings → AI.</label></li>
-    <li><label><input type="checkbox" id="c5"> Fill the core knowledge, including contact email and phone.</label></li>
-    <li><label><input type="checkbox" id="c6"> Set Business hours and time zone.</label></li>
+    <li><label><input type="checkbox" id="c10"> Turn on billing for your AI key.</label></li>
+    <li><label><input type="checkbox" id="c5"> Upload your business file, including contact email and phone.</label></li>
+    <li><label><input type="checkbox" id="c6"> Set your opening hours and time zone.</label></li>
     <li><label><input type="checkbox" id="c7"> Replyleaf is free during beta. Nothing to subscribe to yet.</label></li>
     <li><label><input type="checkbox" id="c8"> Add a payment method for WhatsApp charges in Meta.</label></li>
     <li><label><input type="checkbox" id="c9"> Send a test message from another phone and check the reply.</label></li>
@@ -266,7 +297,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:24px}
 
 <script>
 (function(){
-  var ids=["c1","c2","c3","c4","c5","c6","c7","c8","c9"];
+  var ids=["c1","c2","c3","c4","c5","c6","c7","c8","c9","c10"];
   try{ids.forEach(function(i){var v=localStorage.getItem("rl-guide-"+i);if(v==="1")document.getElementById(i).checked=true;});}catch(e){}
   ids.forEach(function(i){document.getElementById(i).addEventListener("change",function(e){try{localStorage.setItem("rl-guide-"+i,e.target.checked?"1":"0");}catch(x){}});});
   var b=document.getElementById("copy"),t=document.getElementById("mailaddr");

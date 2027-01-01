@@ -1,3 +1,6 @@
+import AutoReplySwitch from "../../../../components/AutoReplySwitch";
+import { repliesOff } from "../../../../lib/auto-reply";
+import { requireZone } from "../../../../lib/auth/zone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { editNote } from "../../note-actions";
@@ -26,6 +29,7 @@ export default async function ContactPage({
   const { id } = await params;
   const { notice } = await searchParams;
   const { db } = await requireClient();
+  const zone = await requireZone();
   const { data: c } = await db.from("contacts").select("id, name, phone, email, status, tags, notes, suggested, created_at").eq("id", id).maybeSingle();
   if (!c) notFound();
   const suggested = (c.suggested ?? {}) as Record<string, string>;
@@ -73,6 +77,7 @@ export default async function ContactPage({
         </div>
         <div className="row">
           {conv && <Link className="btn btn-primary" href={`/dashboard/conversations/${conv.id}`}><Icon name="chat" size={16} /> Open conversation</Link>}
+          <AutoReplySwitch contactId={id} off={repliesOff(tags)} />
           <ConfirmForm action={deleteContact} message={`Delete ${c.name || "this contact"}, their conversation and all their messages permanently? This cannot be undone.`}>
             <input type="hidden" name="id" value={id} /><input type="hidden" name="confirm" value="yes" />
             <SubmitButton variant="danger" pendingText="Deleting...">Delete</SubmitButton>
@@ -112,8 +117,8 @@ export default async function ContactPage({
               <InlineProp label="Tags" action={updateContact} hidden={hidden} emptyText="Click to add tags"
                 display={tags.length ? <span className="row">{tags.map((t) => <Badge key={t}>{t}</Badge>)}</span> : undefined}
                 controls={[{ name: "tags", kind: "text", value: tags.join(", "), placeholder: "Comma separated", maxLength: 400 }]} />
-              <div className="rec-prop"><small>First message</small><span>{fmt(c.created_at)}</span></div>
-              {conv?.last_customer_message_at && <div className="rec-prop"><small>Last customer message</small><span>{fmt(conv.last_customer_message_at)}</span></div>}
+              <div className="rec-prop"><small>First message</small><span>{fmt(c.created_at, zone)}</span></div>
+              {conv?.last_customer_message_at && <div className="rec-prop"><small>Last customer message</small><span>{fmt(conv.last_customer_message_at, zone)}</span></div>}
               <p className="hint" style={{ marginBottom: 0 }}>Click a value to change it.</p>
             </div>
           </details>

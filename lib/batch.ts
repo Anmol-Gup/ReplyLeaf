@@ -59,7 +59,7 @@ export type BatchContext = {
   };
   /** What this customer already has open, so the assistant can acknowledge it. Counts and owner-written notes only. */
   open: { appointments: { status: "pending" | "reschedule_requested"; rescheduleNote: string | null }[]; tickets: number; leads: number };
-  contact: { id: string; name: string | null; email?: string | null }; // email: one already on file (confirmed, or given in chat), so it is never asked for twice
+  contact: { id: string; name: string | null; email?: string | null; noAutoReply?: boolean }; // email: one already on file (confirmed, or given in chat), so it is never asked for twice
   phone: string;
   pending: PendingItem[]; // oldest first
   history: ChatTurn[]; // earlier turns, customer turns already wrapped
@@ -156,7 +156,7 @@ export async function processConversationBatch(conversationId: string, deps: Bat
 export async function notifyClosedWhilePaused(conversationId: string, text: string, deps: BatchDeps, now = new Date()): Promise<void> {
   try {
     const ctx = await deps.load(conversationId);
-    if (!ctx || ctx.conversation.handling !== "human_active" || !ctx.client.billing.allowed) return;
+    if (!ctx || ctx.conversation.handling !== "human_active" || !ctx.client.billing.allowed || ctx.contact.noAutoReply) return;
     if (businessStatus(now, ctx.client.workflow)?.open !== false) return; // open (or hours unknown): a person will answer
     const gen = await deps.generate(ctx, [text], false);
     if (gen.result.intent !== "human_needed" || !gen.result.reply.trim()) return;
@@ -202,6 +202,7 @@ async function handleBatch(ctx: BatchContext, deps: BatchDeps, now: Date): Promi
   const { client, conversation } = ctx;
   if (conversation.handling === "human_active") return; // a person took over meanwhile
   if (ctx.pending.length === 0) return;
+  if (ctx.contact.noAutoReply) return; // the owner switched replies off for this person: no AI call, nothing sent
 
   // Subscription inactive (no plan, payment overdue past the grace period, or ended): NO automation for this business.
   // No AI call, no reply, no leads, appointments or tickets. The message itself is already stored, so the owner can
@@ -217,7 +218,7 @@ async function handleBatch(ctx: BatchContext, deps: BatchDeps, now: Date): Promi
     return;
   }
 
-  const lines = ctx.pending.filter((p) => p.type === "text" && p.body).map((p) => p.body as string);
+  const lines = ctx.pending.filter((p) => p.body).map((p) => p.body as string);
   const hasMedia = ctx.pending.some((p) => p.type !== "text");
 
   // Only media (voice, images): ask for text, no AI call needed.
@@ -242,6 +243,13 @@ async function handleBatch(ctx: BatchContext, deps: BatchDeps, now: Date): Promi
   }
 
   const gen = await deps.generate(ctx, lines, hasMedia);
+
+  // An advert or forward gets no reply. It stays unread in Chats. Never in the middle of a request the customer is making.
+  if (gen.result.intent === "promotion" && gen.result.action.type === "none" && !conversation.workflowState) {
+    console.info("no reply: looks like a promotion", { clientId: client.id, conversationId: conversation.id });
+    await safely(deps, client.id, "usage", () => deps.recordFailedUsage(client.id, gen.usage, gen.provider, gen.model)); // tokens were spent
+    return;
+  }
 
   // The model only PROPOSES an action. Decide here, BEFORE the customer is told anything, and save first:
   // "your request has been submitted" is only sent when it really was.
@@ -320,12 +328,11 @@ async function afterReply(ctx: BatchContext, deps: BatchDeps, result: ReplyResul
     await safely(deps, client.id, "unanswered", () => deps.logUnanswered(client.id, conversation.id, lastMessage.slice(0, 500)));
   }
 
-  // First time we hear from this contact: they become a lead (owner emailed once).
-  await safely(deps, client.id, "lead", async () => {
-    if (await deps.markLead(client.id, contact.id)) {
-      await deps.notifyOwner(client.id, { type: "new_lead", contactName: contact.name, phone: ctx.phone, firstMessage: lastMessage });
-    }
-  });
+  // A contact becomes a lead only on real interest: a confirmed enquiry or appointment request, or asking for an appointment.
+  // A plain message (a friend, a promotion) leaves them "new". The enquiry and appointment emails below tell the owner.
+  if ((created && (decision.kind === "lead" || decision.kind === "appointment")) || result.intent === "appointment_request") {
+    await safely(deps, client.id, "lead", async () => { await deps.markLead(client.id, contact.id); });
+  }
 
   // A saved request: the owner is told once (created=false means it already existed, e.g. a retried webhook).
   if (created && decision.kind === "appointment") {
@@ -454,7 +461,7 @@ async function handleFailure(e: unknown, ctx: BatchContext | null, deps: BatchDe
   // Their own key was refused by the provider: that is not a platform fault. Mark it, tell the owner, hand the chat over.
   if (ctx && ctx.client.ai.mode === "byok" && isAuthFailure(e) && ctx.conversation.handling === "bot") {
     try {
-      const lines = ctx.pending.filter((p) => p.type === "text" && p.body).map((p) => p.body as string);
+      const lines = ctx.pending.filter((p) => p.body).map((p) => p.body as string);
       await aiUnavailable(ctx, deps, now, "invalid", lines.join(" / "), true);
     } catch (err) {
       console.error("could not handle a refused AI credential", errorText(err));
@@ -503,7 +510,7 @@ async function handleFailure(e: unknown, ctx: BatchContext | null, deps: BatchDe
     }
   }
   if (ctx && aiProblem && ctx.conversation.handling === "bot") {
-    const lastMessage = ctx.pending.filter((p) => p.type === "text" && p.body).map((p) => p.body as string).join(" / ");
+    const lastMessage = ctx.pending.filter((p) => p.body).map((p) => p.body as string).join(" / ");
     await safely(deps, ctx.client.id, "conversation", () => deps.updateConversation(ctx.client.id, ctx.conversation.id, { handling: "human_active" }));
     await safely(deps, ctx.client.id, "handoff", async () => {
       const { created } = await deps.createHandoff(ctx.client.id, ctx.conversation.id, { source: "failed_answers", reason: SOURCE_LABELS.failed_answers, summary: summaryOrFallback(null, lastMessage) });

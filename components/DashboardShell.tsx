@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Icon, { type IconName } from "./Icon";
 import Logo from "./Logo";
 import SubmitButton from "./SubmitButton";
@@ -13,17 +13,17 @@ import { safeLink, type LiveCounts, type LiveNotification } from "../lib/notific
 
 // Sidebar on desktop, a menu button + dropdown on phones. Navigation only:
 // the same routes as before, no data access here.
-const ITEMS: { href: string; label: string; icon: IconName }[] = [
+const ITEMS: { href: string; label: string; icon: IconName; group?: string }[] = [
   { href: "/dashboard", label: "Overview", icon: "home" },
-  { href: "/dashboard/conversations", label: "Conversations", icon: "chat" },
-  { href: "/dashboard/contacts", label: "Contacts", icon: "users" },
+  { href: "/dashboard/conversations", label: "Chats", icon: "chat", group: "Inbox" },
+  { href: "/dashboard/handoff", label: "Needs a person", icon: "shield" },
+  { href: "/dashboard/contacts", label: "Contacts", icon: "users", group: "Customers" },
   { href: "/dashboard/leads", label: "Leads", icon: "zap" },
-  { href: "/dashboard/tickets", label: "Tickets", icon: "alert" },
   { href: "/dashboard/appointments", label: "Appointments", icon: "calendar" },
-  { href: "/dashboard/handoff", label: "Human handoff", icon: "shield" },
-  { href: "/dashboard/knowledge", label: "Knowledge base", icon: "book" },
+  { href: "/dashboard/tickets", label: "Tickets", icon: "alert" },
+  { href: "/dashboard/knowledge", label: "About your business", icon: "book", group: "Assistant" },
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
-  { href: "/dashboard/usage", label: "Usage", icon: "chart" },
+  { href: "/dashboard/usage", label: "Usage", icon: "chart", group: "Account" },
   { href: "/dashboard/billing", label: "Billing", icon: "card" },
 ];
 
@@ -46,10 +46,13 @@ function Nav({ pathname, isAdmin, counts }: { pathname: string; isAdmin: boolean
       {items.map((i) => {
         const active = i.href === "/dashboard" ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`);
         return (
-          <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined}>
-            <Icon name={i.icon} /> {i.label}
-            {badgeFor(i.href, counts) > 0 && <span className="nav-badge" aria-label={`${badgeFor(i.href, counts)} need attention`}>{badgeFor(i.href, counts)}</span>}
-          </Link>
+          <Fragment key={i.href}>
+            {"group" in i && i.group && <p className="nav-group">{i.group}</p>}
+            <Link href={i.href} aria-current={active ? "page" : undefined}>
+              <Icon name={i.icon} /> {i.label}
+              {badgeFor(i.href, counts) > 0 && <span className="nav-badge" aria-label={`${badgeFor(i.href, counts)} need attention`}>{badgeFor(i.href, counts)}</span>}
+            </Link>
+          </Fragment>
         );
       })}
     </nav>

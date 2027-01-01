@@ -8,6 +8,9 @@ const messageSchema = z.object({
   timestamp: z.string(),
   type: z.string(),
   text: z.object({ body: z.string() }).optional(),
+  image: z.object({ caption: z.string().optional() }).optional(),
+  video: z.object({ caption: z.string().optional() }).optional(),
+  document: z.object({ caption: z.string().optional() }).optional(),
 });
 
 const statusSchema = z.object({
@@ -131,7 +134,7 @@ export function parseWebhookPayload(json: unknown): ParsedEvents {
           from: m.from,
           sentAt: new Date(Number(m.timestamp) * 1000),
           type: m.type,
-          text: m.type === "text" ? (m.text?.body ?? null) : null,
+          text: m.type === "text" ? (m.text?.body ?? null) : (m.image?.caption ?? m.video?.caption ?? m.document?.caption ?? null),
           profileName: name,
         });
       }

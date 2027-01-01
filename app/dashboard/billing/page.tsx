@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import BillingButtons from "../../../components/BillingButtons";
 import { Badge, Card, EmptyState, PageHeader } from "../../../components/ui";
 import { requireClient } from "../../../lib/auth/session";
@@ -17,6 +18,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default async function Billing({ searchParams }: { searchParams: Promise<{ notice?: string; checkout?: string }> }) {
   const { notice, checkout } = await searchParams;
   const { db, clientId } = await requireClient();
+  const zone = await requireZone();
   if (checkout === "success" && billingEnforced()) await syncAfterCheckout(clientId); // from Stripe, not from the URL
 
   const [{ data: client }, { data: sub }, { data: invoices }] = await Promise.all([
@@ -34,6 +36,25 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
   const cancelling = live && sub?.cancel_at_period_end === true;
   const processing = checkout === "success" && !live;
 
+  // Price and payment provider are not decided, so nothing about either is shown while billing is off.
+  if (!enforced) {
+    return (
+      <>
+        <PageHeader title="Billing" description="What you pay for." />
+        <Card title="Free for now">
+          <ul className="reqs">
+            <li><b>Replyleaf:</b> free. We will tell you before that changes.</li>
+            <li><b>AI usage:</b> paid to your AI provider (Google or OpenAI) with your own key.</li>
+            <li><b>WhatsApp messaging:</b> paid to Meta. Each number gets 1,000 free service messages a month. Each reply you send counts as 1. Customer messages and replies typed on your phone are free.</li>
+          </ul>
+        </Card>
+        <Card title="Your data" description="Download everything in your account at any time.">
+          <a className="btn btn-secondary" href="/api/account/export">Export my data (JSON)</a>
+        </Card>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader title="Billing" description="Your subscription, payments and invoices." />
@@ -44,7 +65,6 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
       <Card title="WhatsApp AI Assistant" description="₹999 per month, billed monthly in INR. It renews automatically each month until you cancel, and you can cancel any time."
         actions={exempt ? <Badge tone="brand">Complimentary</Badge> : <Badge tone={access.allowed ? (access.reason === "grace" ? "warn" : "success") : "danger"}>{STATUS_LABEL[status] ?? status}</Badge>}>
         <div className="stack">
-          {!enforced && <p className="muted">Billing isn&apos;t switched on for this installation, so every feature is available.</p>}
           {enforced && exempt && <p className="muted">Your account is on a complimentary plan. There is nothing to pay.</p>}
           {enforced && !exempt && (
             <dl className="handoff-facts">
@@ -102,7 +122,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
               <tbody>
                 {(invoices ?? []).map((i) => (
                   <tr key={i.stripe_invoice_id}>
-                    <td>{fmt(i.paid_at ?? i.created_at).replace(" UTC", "")}</td>
+                    <td>{fmt(i.paid_at ?? i.created_at, zone)}</td>
                     <td>{date(i.period_start)} to {date(i.period_end)}</td>
                     <td>{formatMoney(Number(i.status === "paid" ? i.amount_paid : i.amount_due), i.currency)}</td>
                     <td><Badge tone={i.status === "paid" ? "success" : i.status === "open" ? "warn" : "muted"}>{i.status === "paid" ? "Paid" : i.status === "open" ? "Unpaid" : i.status}</Badge></td>

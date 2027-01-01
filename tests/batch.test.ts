@@ -201,13 +201,21 @@ test("sweep processes every overdue batch; runBatches waits then sweeps", async 
 // ---- Stage 3: CRM, leads, owner alerts ----
 
 
-test("new contact becomes a lead and the owner is emailed once", async () => {
+test("a plain message does not make a contact a lead or email the owner", async () => {
   const f = fakeDeps(makeCtx(), { newLead: true });
+  let marked = 0;
+  f.deps.markLead = async () => { marked++; return true; };
   await run(f.deps);
-  assert.deepEqual(f.log.owner.map((e) => e.type), ["new_lead"]);
-  const again = fakeDeps(makeCtx(), { newLead: false });
-  await run(again.deps);
-  assert.equal(again.log.owner.length, 0); // markLead is false after the first flip
+  assert.equal(marked, 0);
+  assert.equal(f.log.owner.length, 0);
+});
+
+test("asking for an appointment makes the contact a lead", async () => {
+  const f = fakeDeps(makeCtx(), { gen: async () => ({ result: reply({ intent: "appointment_request" }) }) });
+  let marked = 0;
+  f.deps.markLead = async () => { marked++; return true; };
+  await run(f.deps);
+  assert.equal(marked, 1);
 });
 
 test("model-extracted contact details are cleaned before being stored as suggestions", async () => {
@@ -904,4 +912,26 @@ test("an email in a support conversation is kept; an email in an ordinary chat, 
   const junk = fakeDeps(makeCtx(), { gen: async () => ({ result: reply({ intent: "appointment_request", workflow: { flow: "appointment", stage: "collecting" }, appointment: { ...APPT_FIELDS }, contact: { name: null, email: "not an email" } }) }) });
   await run(junk.deps);
   assert.deepEqual(junk.log.notifyEmails, []);
+});
+
+test("no reply and no AI call for a person the owner switched off", async () => {
+  const f = fakeDeps(makeCtx({ contact: { id: "c1", name: "Friend", noAutoReply: true } }));
+  await run(f.deps);
+  assert.equal(f.log.generated.length, 0);
+  assert.equal(f.log.sent.length, 0);
+  assert.equal(f.log.completed.length, 1);
+});
+
+test("an advert gets no reply, but its tokens are still counted", async () => {
+  const f = fakeDeps(makeCtx(), { gen: async () => ({ result: reply({ intent: "promotion", answered: false }) }) });
+  await run(f.deps);
+  assert.equal(f.log.sent.length, 0);
+  assert.equal(f.log.unanswered.length, 0);
+  assert.equal(f.log.failedUsage, 1);
+});
+
+test("a photo with a caption is read by its caption", async () => {
+  const f = fakeDeps(makeCtx({ pending: [{ id: "p1", type: "image", body: "Is this in stock?" }] }));
+  await run(f.deps);
+  assert.deepEqual(f.log.generated, [["Is this in stock?"]]);
 });

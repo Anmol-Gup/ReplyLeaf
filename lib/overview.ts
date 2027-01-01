@@ -82,7 +82,7 @@ export function assistantReadiness(i: ReadinessInput): { rows: ReadinessRow[]; a
     { key: "whatsapp", label: "WhatsApp", state: !i.hasPhone ? "Disconnected" : waFailed ? "Needs attention" : "Connected", tone: !i.hasPhone ? "danger" : waFailed ? "warn" : "success", href: waOk ? null : "/dashboard/settings?tab=whatsapp", ok: waOk },
     { key: "ai", label: "AI provider", state: aiProblem === "missing" ? "Not configured" : aiProblem === "invalid" ? "Connection error" : "Connected", tone: aiOk ? "success" : "danger", href: aiOk ? null : "/dashboard/settings?tab=ai", ok: aiOk },
     { key: "assistant", label: "Assistant", state: active ? "Active" : "Inactive", tone: active ? "success" : "danger", href: null, ok: active },
-    { key: "knowledge", label: "Knowledge base", state: i.kbReady ? "Ready" : "Empty", tone: i.kbReady ? "success" : "muted", href: i.kbReady ? null : "/dashboard/knowledge", ok: i.kbReady },
+    { key: "knowledge", label: "Business information", state: i.kbReady ? "Ready" : "Empty", tone: i.kbReady ? "success" : "muted", href: i.kbReady ? null : "/dashboard/knowledge", ok: i.kbReady },
   ];
   return { rows, active, problems };
 }

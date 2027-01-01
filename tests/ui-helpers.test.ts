@@ -4,8 +4,10 @@ import { COMPANY_NAME, LEGAL_NAME, privacyUrl, supportEmail, termsUrl } from "..
 import { clip, fmtDay, fmtTime, matches, windowStatus } from "../lib/dashboard";
 
 test("time and day formatting is UTC and tolerant of missing values", () => {
-  assert.equal(fmtTime("2026-10-24T14:05:09Z"), "14:05");
+  assert.equal(fmtTime("2026-10-24T14:05:09Z"), "19:35"); // India by default
+  assert.equal(fmtTime("2026-10-24T14:05:09Z", "UTC"), "14:05");
   assert.equal(fmtDay("2026-10-24T14:05:09Z"), "24 Oct");
+  assert.equal(fmtDay("2026-10-24T20:00:00Z"), "25 Oct"); // already tomorrow in India
   assert.equal(fmtTime(null), "");
   assert.equal(fmtDay(undefined), "");
 });

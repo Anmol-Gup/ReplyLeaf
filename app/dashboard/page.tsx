@@ -1,3 +1,7 @@
+import SubmitButton from "../../components/SubmitButton";
+import { doneSteps, goLiveSteps } from "../../lib/go-live";
+import { markGoLiveStep } from "./actions";
+import { requireZone } from "../../lib/auth/zone";
 import Link from "next/link";
 import { Alert, Badge, Card, EmptyState, PageHeader, Stat } from "../../components/ui";
 import { requireClient } from "../../lib/auth/session";
@@ -21,11 +25,12 @@ type CountQuery = PromiseLike<{ count: number | null; error: unknown }>;
 const counted = async (q: CountQuery): Promise<number | null> => { const r = await q; return r.error ? null : r.count ?? 0; };
 
 export default async function Overview() {
-  const { db, clientId } = await requireClient();
+  const { db, clientId, user } = await requireClient();
+  const zone = await requireZone();
   const mine = (table: string) => db.from(table).select("id", { count: "exact", head: true }).eq("client_id", clientId);
 
   const { data: conn } = await db.from("clients")
-    .select("onboarding_status, ai_mode, ai_key_status, status, wa_phone_number_id, kb_text, workflow_settings").eq("id", clientId).single();
+    .select("onboarding_status, ai_mode, ai_provider, ai_key_status, status, wa_phone_number_id, kb_text, workflow_settings").eq("id", clientId).single();
   const today = todayInZone(new Date(), parseWorkflowSettings(conn?.workflow_settings).appointments.timezone);
 
   const [handoffs, appointments, tickets, highTickets, newLeads, followUps, contacts, kbDocs, access, leadsRes, apptRes, ticketRes] = await Promise.all([
@@ -51,6 +56,8 @@ export default async function Overview() {
     billingAllowed: access ? access.allowed : true, kbReady: Boolean(conn?.kb_text?.trim()) || (kbDocs ?? 0) > 0,
   });
   const attention = buildAttention(counts);
+  const done = doneSteps(user.user_metadata);
+  const toDo = conn?.wa_phone_number_id ? goLiveSteps({ ownKey: conn.ai_mode === "byok", provider: conn.ai_provider === "openai" ? "openai" : "gemini" }).filter((s) => !done.includes(s.id)) : [];
 
   type Lead = { id: string; customer_name: string | null; customer_phone: string; project_type: string; status: LeadStatus; created_at: string };
   type Appt = { id: string; customer_name: string | null; customer_phone: string; purpose: string; preferred_date: string | null; preferred_time: string | null; status: AppointmentStatus };
@@ -81,6 +88,28 @@ export default async function Overview() {
         )}
       </Card>
 
+      {toDo.length > 0 && (
+        <Card title="Before you go live" description="Replyleaf can't check these for you. Mark each one when you have done it.">
+          <div className="stack">
+            {toDo.map((s) => (
+              <div key={s.id} className="spread">
+                <div><b>{s.title}</b><br /><span className="muted">{s.detail}</span><br /><a href={s.href} target="_blank" rel="noopener noreferrer">{s.linkText}</a>
+                  <details style={{ marginTop: 6 }}>
+                    <summary>Show steps</summary>
+                    <ol style={{ margin: "6px 0", paddingLeft: 20 }}>{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+                    <a href={s.guide} target="_blank" rel="noopener">Read this in the setup guide</a>
+                  </details>
+                </div>
+                <form action={markGoLiveStep}>
+                  <input type="hidden" name="step" value={s.id} />
+                  <SubmitButton small variant="secondary" pendingText="Saving...">Mark done</SubmitButton>
+                </form>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <div className="metric-grid">
         <Stat href={overviewLinks.handoffs} value={showCount(handoffs)} label="Human handoffs" alert={(handoffs ?? 0) > 0 ? "danger" : undefined} />
         <Stat href={overviewLinks.appointments} value={showCount(appointments)} label="Appointments to confirm" alert={(appointments ?? 0) > 0 ? "warn" : undefined} />
@@ -108,7 +137,7 @@ export default async function Overview() {
             <ul className="latest compact">
               {leads.map((l) => (
                 <li key={l.id}>
-                  <div><Link href={`/dashboard/leads/${l.id}`}>{who(l.customer_name, l.customer_phone)}</Link><br /><span className="muted">{clip(l.project_type, 50)} · {fmtDay(l.created_at)}</span></div>
+                  <div><Link href={`/dashboard/leads/${l.id}`}>{who(l.customer_name, l.customer_phone)}</Link><br /><span className="muted">{clip(l.project_type, 50)} · {fmtDay(l.created_at, zone)}</span></div>
                   <Badge tone={LEAD_TONES[l.status]}>{LEAD_LABELS[l.status]}</Badge>
                 </li>
               ))}

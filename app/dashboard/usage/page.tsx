@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Stat } from "../../../components/ui";
 import { requireClient } from "../../../lib/auth/session";
 import { fmt, fmtDay } from "../../../lib/dashboard";
@@ -9,15 +10,18 @@ import { supabaseAdmin } from "../../../lib/supabase-admin";
 
 export default async function Usage() {
   const { db, clientId } = await requireClient();
+  const zone = await requireZone();
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-  const [{ data: client }, { count: replies }, summary] = await Promise.all([
+  const [{ data: client }, { count: replies }, summary, { count: newLeads }, { count: handoffs }] = await Promise.all([
     db.from("clients").select("monthly_message_cap, ai_mode, workflow_settings").eq("id", clientId).single(),
     db.from("usage_events").select("id", { count: "exact", head: true }).eq("kind", "reply").gte("created_at", monthStart.toISOString()),
     // Aggregation runs in SQL; clientId comes from the verified membership.
     supabaseAdmin().rpc("client_usage_summary", { p_client_id: clientId, p_since: since.toISOString() }),
+    db.from("leads").select("id", { count: "exact", head: true }).gte("created_at", monthStart.toISOString()),
+    db.from("handoff_requests").select("id", { count: "exact", head: true }).gte("created_at", monthStart.toISOString()),
   ]);
   const rows = (summary.data ?? []) as { out_day: string; out_provider: string | null; out_model: string | null; out_kind: string; out_events: number; out_input_tokens: number; out_output_tokens: number }[];
   // WhatsApp messaging usage: per business phone number, for the current period (the business's time zone, UTC if none is set).
@@ -41,15 +45,15 @@ export default async function Usage() {
 
   return (
     <>
-      <PageHeader title="Usage" description="What your assistant has used this month." />
+      <PageHeader title="Usage" description="What your assistant did this month." />
       <div className="stat-grid">
         <Stat value={byok ? used.toLocaleString() : `${used.toLocaleString()} / ${cap.toLocaleString()}`} label="AI replies this month" />
-        <Stat value={sum("out_input_tokens").toLocaleString()} label="Input tokens this month" />
-        <Stat value={sum("out_output_tokens").toLocaleString()} label="Output tokens this month" />
+        <Stat value={(newLeads ?? 0).toLocaleString()} label="New leads this month" />
+        <Stat value={(handoffs ?? 0).toLocaleString()} label="Chats passed to you" />
       </div>
       {byok ? (
         <Card title="Your AI account">
-          <p className="muted">The assistant uses your own AI key, so your AI provider bills you directly for these tokens. There is no monthly reply cap from us. Check your provider&apos;s dashboard for cost and limits.</p>
+          <p className="muted">The assistant uses your own AI key, so your AI provider bills you directly. There is no monthly reply cap from us. Check your provider&apos;s dashboard for cost and limits.</p>
         </Card>
       ) : (
       <Card title="Monthly cap" description="When the cap is reached the assistant stops using AI and tells customers your team will reply personally.">
@@ -60,28 +64,26 @@ export default async function Usage() {
       </Card>
       )}
       <Card title="WhatsApp Messaging Usage"
-        description={`Estimated from the messages Replyleaf sent that WhatsApp reported as delivered, ${fmtDay(waStart.toISOString())} to ${fmtDay(new Date(waReset.getTime() - 1).toISOString())}. Meta, not Replyleaf, bills WhatsApp messages; your Meta billing is the source of truth.`}>
+        description={`Estimated from the messages Replyleaf sent that WhatsApp reported as delivered, ${fmtDay(waStart.toISOString(), zone)} to ${fmtDay(new Date(waReset.getTime() - 1).toISOString(), zone)}. Meta, not Replyleaf, bills WhatsApp messages; your Meta billing is the source of truth.`}>
         <div className="stack">
           {usageRes.error && <ErrorState>WhatsApp usage could not be loaded.</ErrorState>}
           <p className="muted">
             {ELIGIBILITY_LABELS[eligibility]}.{" "}
             {eligibility === "unknown" ? "Not confirmed yet: it is detected automatically from WhatsApp's delivery reports once messages have been delivered, and the figures below assume the allowance applies until then." : "Detected from WhatsApp's own delivery reports."}
           </p>
+          <p><b>Each reply you send counts as 1. Customer messages and replies typed on your phone are free.</b></p>
           {phones.length === 0 && <p className="muted">No WhatsApp number is connected yet.</p>}
           {phones.map((u) => (
             <div key={u.phoneNumberId ?? "none"} className="stack">
-              <h3>Phone number ID: {u.phoneNumberId ?? "unknown"}</h3>
               <div className="stat-grid">
                 <Stat value={u.deliveredService.toLocaleString()} label="Service messages delivered" />
-                <Stat value={u.freeAllowance.toLocaleString()} label="Free allowance" />
-                <Stat value={u.freeRemaining.toLocaleString()} label="Remaining free messages" />
-                <Stat value={u.chargeableService.toLocaleString()} label="Chargeable service messages" />
-                <Stat value={u.marketing.toLocaleString()} label="Marketing messages" />
-                <Stat value={u.utility.toLocaleString()} label="Utility messages" />
-                <Stat value={u.authentication.toLocaleString()} label="Authentication messages" />
-                <Stat value={u.failed.toLocaleString()} label="Failed messages" />
-                <Stat value={u.awaiting.toLocaleString()} label="Awaiting delivery confirmation" />
+                <Stat value={u.freeRemaining.toLocaleString()} label="Free messages left" />
+                {u.failed > 0 && <Stat value={u.failed.toLocaleString()} label="Failed messages" />}
               </div>
+              <details>
+                <summary className="muted">More message counts</summary>
+                <p className="muted">Free allowance {u.freeAllowance.toLocaleString()} · Chargeable service {u.chargeableService.toLocaleString()} · Marketing {u.marketing.toLocaleString()} · Utility {u.utility.toLocaleString()} · Authentication {u.authentication.toLocaleString()} · Failed {u.failed.toLocaleString()} · Awaiting delivery {u.awaiting.toLocaleString()}</p>
+              </details>
               {u.state !== "not_applicable" && (
                 <div className="stack-sm">
                   <div className="spread"><span>{u.percentUsed}% of the free allowance used</span></div>
@@ -100,7 +102,7 @@ export default async function Usage() {
             <div>
               <h3>Delivery errors this month: {failedCount}</h3>
               <ul className="reqs">
-                {(failedRows ?? []).map((r, i) => <li key={i}>{fmt(r.created_at as string)}: {r.error ? (r.error as string).slice(0, 140) : "delivery failed"}{r.error_code ? ` (code ${r.error_code})` : ""}</li>)}
+                {(failedRows ?? []).map((r, i) => <li key={i}>{fmt(r.created_at as string, zone)}: {r.error ? (r.error as string).slice(0, 140) : "delivery failed"}{r.error_code ? ` (code ${r.error_code})` : ""}</li>)}
               </ul>
             </div>
           )}
@@ -110,6 +112,9 @@ export default async function Usage() {
           </p>
         </div>
       </Card>
+      <details>
+      <summary className="muted">Technical details (AI tokens and models)</summary>
+      <p className="muted">This month: {sum("out_input_tokens").toLocaleString()} input and {sum("out_output_tokens").toLocaleString()} output tokens.</p>
       <Card title="Last 30 days">
         {summary.error ? <ErrorState>Usage could not be loaded.</ErrorState> : rows.length === 0 ? (
           <EmptyState icon="chart" title="No usage yet">Numbers appear after the assistant sends its first reply.</EmptyState>
@@ -126,6 +131,7 @@ export default async function Usage() {
           </div>
         )}
       </Card>
+      </details>
     </>
   );
 }

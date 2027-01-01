@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import Link from "next/link";
 import MultiSelectFilter from "../../../components/MultiSelectFilter";
 import BulkDelete from "../../../components/BulkDelete";
@@ -23,6 +24,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
   const { selected: statuses, explicit } = effectiveSelection(statusRaw, TICKET_STATUSES, []);
   const { selected: priorities, explicit: priorityExplicit } = effectiveSelection(priorityRaw, PRIORITIES, []); // nothing chosen = every priority
   const { db } = await requireClient(); // RLS: only this business's rows can come back
+  const zone = await requireZone();
 
   // assigned_user_id comes from the latest migration; without it the list still loads (assignee names just fall back to the old text).
   const cols = "id, customer_name, customer_phone, subject, category, priority, status, assigned_to, created_at";
@@ -76,7 +78,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
                   <td>{priorityOf(r.priority) === "high" ? <Badge tone="danger">High</Badge> : <span className="muted">{PRIORITY_LABELS[priorityOf(r.priority)]}</span>}</td>
                   <td><Badge tone={TICKET_TONES[r.status]}>{TICKET_LABELS[r.status]}</Badge></td>
                   <td>{assignee(r) ?? "-"}</td>
-                  <td>{fmtDay(r.created_at)}</td>
+                  <td>{fmtDay(r.created_at, zone)}</td>
                 <td><Link className="btn btn-secondary btn-sm" href={`/dashboard/tickets/${r.id}#edit`}>Edit</Link></td>
                 </tr>
               ))}

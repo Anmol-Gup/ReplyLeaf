@@ -1,4 +1,5 @@
 import { aiConfig } from "./ai/config";
+import { repliesOff } from "./auto-reply";
 import { generateReply } from "./ai/generate-reply";
 import { buildSystemPrompt, renderProgress, wrapCustomerMessages } from "./ai/prompt";
 import { retrieveKnowledge } from "./kb/retrieve";
@@ -25,12 +26,12 @@ const HISTORY_TURNS = 12;
  */
 async function loadContact(clientId: string, contactId: string) {
   const db = supabaseAdmin();
-  const full = await db.from("contacts").select("id, phone, name, email, notify_email").eq("client_id", clientId).eq("id", contactId).single();
-  if (!full.error) return { data: full.data ? { id: full.data.id, phone: full.data.phone, name: full.data.name, email: (full.data.email ?? full.data.notify_email ?? null) as string | null } : null, error: null };
-  const basic = await db.from("contacts").select("id, phone, name, email").eq("client_id", clientId).eq("id", contactId).single();
-  if (!basic.error) return { data: basic.data ? { id: basic.data.id, phone: basic.data.phone, name: basic.data.name, email: (basic.data.email ?? null) as string | null } : null, error: null };
-  const bare = await db.from("contacts").select("id, phone, name").eq("client_id", clientId).eq("id", contactId).single();
-  return { data: bare.data ? { id: bare.data.id, phone: bare.data.phone, name: bare.data.name, email: null as string | null } : null, error: bare.error };
+  const full = await db.from("contacts").select("id, phone, name, email, notify_email, tags").eq("client_id", clientId).eq("id", contactId).single();
+  if (!full.error) return { data: full.data ? { id: full.data.id, phone: full.data.phone, name: full.data.name, tags: full.data.tags, email: (full.data.email ?? full.data.notify_email ?? null) as string | null } : null, error: null };
+  const basic = await db.from("contacts").select("id, phone, name, email, tags").eq("client_id", clientId).eq("id", contactId).single();
+  if (!basic.error) return { data: basic.data ? { id: basic.data.id, phone: basic.data.phone, name: basic.data.name, tags: basic.data.tags, email: (basic.data.email ?? null) as string | null } : null, error: null };
+  const bare = await db.from("contacts").select("id, phone, name, tags").eq("client_id", clientId).eq("id", contactId).single();
+  return { data: bare.data ? { id: bare.data.id, phone: bare.data.phone, name: bare.data.name, tags: bare.data.tags, email: null as string | null } : null, error: bare.error };
 }
 
 export function supabaseBatchDeps(): BatchDeps {
@@ -153,7 +154,7 @@ export function supabaseBatchDeps(): BatchDeps {
           tickets: openTickets.count ?? 0,
           leads: openLeads.count ?? 0,
         },
-        contact: { id: contact.data!.id, name: contact.data!.name, email: contact.data!.email ?? null },
+        contact: { id: contact.data!.id, name: contact.data!.name, email: contact.data!.email ?? null, noAutoReply: repliesOff(contact.data!.tags) },
         phone: contact.data!.phone,
         pending,
         history,

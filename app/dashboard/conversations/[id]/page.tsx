@@ -1,3 +1,6 @@
+import AutoReplySwitch from "../../../../components/AutoReplySwitch";
+import { repliesOff } from "../../../../lib/auto-reply";
+import { requireZone } from "../../../../lib/auth/zone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ChatLog from "../../../../components/ChatLog";
@@ -20,12 +23,13 @@ export default async function ConversationPage({
   const { id } = await params;
   const { notice } = await searchParams;
   const { db, user, clientId } = await requireClient();
+  const zone = await requireZone();
 
   const { data: conv } = await db.from("conversations")
     .select("id, contact_id, handling, last_customer_message_at").eq("id", id).maybeSingle();
   if (!conv) notFound(); // also what another business's id looks like: RLS returns nothing
   const [{ data: contact }, { data: messages }] = await Promise.all([
-    db.from("contacts").select("id, name, phone").eq("id", conv.contact_id).single(),
+    db.from("contacts").select("id, name, phone, tags").eq("id", conv.contact_id).single(),
     db.from("messages").select("id, direction, sender, type, body, status, error, created_at")
       .eq("conversation_id", id).order("created_at", { ascending: false }).limit(200),
   ]);
@@ -60,7 +64,8 @@ export default async function ConversationPage({
             </div>
           </div>
           <div className="row" style={{ flexWrap: "nowrap" }}>
-          <Badge tone={STATE_TONES[state]}>{state === "other" ? `Assigned to ${handler}` : STATE_LABELS[state]}</Badge>
+          {repliesOff(contact?.tags) ? <Badge tone="warn">No auto-reply</Badge> : <Badge tone={STATE_TONES[state]}>{state === "other" ? `Assigned to ${handler}` : STATE_LABELS[state]}</Badge>}
+          {contact && <AutoReplySwitch contactId={contact.id} off={repliesOff(contact.tags)} conversationId={id} />}
           {act.button === "resume_ai" && (
             <form action={handBack}>
               <input type="hidden" name="id" value={id} />
@@ -84,18 +89,18 @@ export default async function ConversationPage({
       <ChatLog>
         {chat.length === 0 && <EmptyState icon="chat" title="No messages yet" />}
         {chat.map((m, i) => {
-          const showDay = i === 0 || fmtDay(chat[i - 1].created_at) !== fmtDay(m.created_at);
+          const showDay = i === 0 || fmtDay(chat[i - 1].created_at, zone) !== fmtDay(m.created_at, zone);
           const flag = m.status === "blocked" ? "Not sent: 24-hour window closed" : m.status === "failed" ? "Not sent: failed" : null;
           const delivery = m.direction === "outbound" && !flag ? (m.status === "sending" ? "Sending…" : m.status === "sent" ? "Sent" : m.status === "delivered" ? "Delivered" : m.status === "read" ? "Read" : null) : null;
           return (
             <div key={m.id} style={{ display: "contents" }}>
-              {showDay && <span className="day">{fmtDay(m.created_at)}</span>}
+              {showDay && <span className="day">{fmtDay(m.created_at, zone)}</span>}
               <div className={`bubble ${m.sender}${flag ? " failed" : ""}`}>
                 {m.sender !== "customer" && <span className="tag">{m.sender === "bot" ? "Assistant" : "You"}</span>}
                 {m.body ?? (m.type !== "text" ? `[${m.type} message]` : "[deleted by retention policy]")}
                 {flag && <span className="flag">{flag}</span>}
                 {delivery && <span className="muted"> · {delivery}</span>}
-                <time dateTime={m.created_at}>{fmtTime(m.created_at)} UTC</time>
+                <time dateTime={m.created_at}>{fmtTime(m.created_at, zone)}</time>
               </div>
             </div>
           );

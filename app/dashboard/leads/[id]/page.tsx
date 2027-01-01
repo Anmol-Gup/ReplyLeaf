@@ -1,3 +1,4 @@
+import { requireZone } from "../../../../lib/auth/zone";
 import { editNote } from "../../note-actions";
 import ActivityList, { type ActivityItem } from "../../../../components/ActivityList";
 import Icon, { type IconName } from "../../../../components/Icon";
@@ -21,6 +22,7 @@ export default async function LeadDetail({ params, searchParams }: { params: Pro
   const { id } = await params;
   const { notice } = await searchParams;
   const { db, clientName } = await requireClient();
+  const zone = await requireZone();
   const { data: l } = await db.from("leads").select("*").eq("id", id).maybeSingle();
   if (!l) notFound(); // also what another business's id looks like: RLS returns nothing
 
@@ -46,7 +48,7 @@ export default async function LeadDetail({ params, searchParams }: { params: Pro
       <Link href="/dashboard/leads" className="rec-back"><Icon name="back" size={14} /> All leads</Link>
       <PageHeader
         title={l.customer_name || "Project enquiry"}
-        description={`+${l.customer_phone}${emailOf ? ` · ${emailOf}` : ""} · received ${fmt(l.created_at)}`}
+        description={`+${l.customer_phone}${emailOf ? ` · ${emailOf}` : ""} · received ${fmt(l.created_at, zone)}`}
         actions={<span className="row"><ConfirmForm action={deleteLead} message="Delete this lead permanently? This cannot be undone."><input type="hidden" name="id" value={l.id} /><SubmitButton variant="danger" small pendingText="Deleting...">Delete</SubmitButton></ConfirmForm></span>}
       />
       <Notice code={notice} />

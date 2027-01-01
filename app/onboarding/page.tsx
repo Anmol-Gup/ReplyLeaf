@@ -45,7 +45,7 @@ export default async function Onboarding() {
         {ready ? (
           <EmbeddedSignup
             appId={appId!} configId={configId!} graphVersion={env().GRAPH_API_VERSION}
-            state={makeState(user.id, env().WHATSAPP_APP_SECRET)} defaultName=""
+            state={makeState(user.id, env().WHATSAPP_APP_SECRET)} defaultName={typeof user.user_metadata?.business_name === "string" ? user.user_metadata.business_name : ""}
           />
         ) : (
           <Alert kind="warn">Self-service connection is not switched on yet. Please contact the platform admin to connect your number.</Alert>

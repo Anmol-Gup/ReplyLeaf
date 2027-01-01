@@ -87,6 +87,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand); }
+input[type=radio] { accent-color: var(--brand); }
 .check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
 .counter { text-align: right; font-size: 0.8rem; color: var(--muted); }
 .counter.over { color: var(--danger); font-weight: 600; }
@@ -666,3 +667,7 @@ th.check-col, td.check-col { width: 36px; padding-right: 0; }
 .dropzone.over { border-color: var(--brand); background: var(--brand-soft); }
 .confirm-dialog { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px; width: min(420px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .confirm-dialog::backdrop { background: rgba(0,0,0,.4); }
+
+/* Opening hours: the separate appointment hours show only when the box is unticked */
+.same-hours:has(input:checked) + .own-hours { display: none; }
+.nav-group { margin: 12px 12px 4px; font-size: 0.75rem; font-weight: 600; color: var(--muted, #5b6b63); }

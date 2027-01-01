@@ -1,3 +1,4 @@
+import { requireZone } from "../../../../lib/auth/zone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "../../../../components/ConversationList";
@@ -17,6 +18,7 @@ export default async function HandoffDetail({ params, searchParams }: { params: 
   const { id } = await params;
   const { notice } = await searchParams;
   const { db, user, clientId } = await requireClient();
+  const zone = await requireZone();
   const { data: h } = await db.from("handoff_requests")
     .select("id, conversation_id, source, reason, ai_summary, status, assigned_user_id, assigned_to, created_at, resolved_at").eq("id", id).maybeSingle();
   if (!h) notFound(); // also what another business's id looks like: RLS returns nothing
@@ -42,7 +44,7 @@ export default async function HandoffDetail({ params, searchParams }: { params: 
     <>
       <PageHeader
         title={contact?.name || `+${contact?.phone ?? ""}`}
-        description={`Handoff requested ${fmt(h.created_at)}${open ? ` · waiting ${ago(h.created_at).replace(" ago", "")}` : ""}`}
+        description={`Handoff requested ${fmt(h.created_at, zone)}${open ? ` · waiting ${ago(h.created_at).replace(" ago", "")}` : ""}`}
         actions={<span className="row"><Link className="btn btn-primary btn-sm" href={conversationHref}>Open conversation</Link><Link className="btn btn-ghost btn-sm" href="/dashboard/handoff">All handoffs</Link></span>}
       />
       <Notice code={notice} />
@@ -61,7 +63,7 @@ export default async function HandoffDetail({ params, searchParams }: { params: 
                   <li key={m.id} className={m.sender === "customer" ? "from-customer" : "from-us"}>
                     <b>{m.sender === "customer" ? contact?.name || "Customer" : m.sender === "human" ? "Team" : "Assistant"}</b>
                     <span>{m.body ? clip(m.body, 240) : `[${m.type} message]`}</span>
-                    <small className="muted">{fmtTime(m.created_at)} UTC</small>
+                    <small className="muted">{fmtTime(m.created_at, zone)}</small>
                   </li>
                 ))}
               </ul>
@@ -77,8 +79,8 @@ export default async function HandoffDetail({ params, searchParams }: { params: 
             </p>
             <dl className="handoff-facts" style={{ marginTop: 10 }}>
               <div><dt>Assigned to</dt><dd>{owner ? (mine ? "You" : ownerName) : "Nobody yet"}</dd></div>
-              <div><dt>Created</dt><dd>{fmt(h.created_at)}</dd></div>
-              {!open && <div><dt>Resolved</dt><dd>{fmt(h.resolved_at)}</dd></div>}
+              <div><dt>Created</dt><dd>{fmt(h.created_at, zone)}</dd></div>
+              {!open && <div><dt>Resolved</dt><dd>{fmt(h.resolved_at, zone)}</dd></div>}
               <div><dt>WhatsApp 24-hour window</dt><dd><span className="window"><span className={`dot${w.open ? " on" : ""}`} aria-hidden="true" /> {w.label}</span></dd></div>
             </dl>
           </Card>

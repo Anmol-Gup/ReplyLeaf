@@ -1,3 +1,4 @@
+import { requireZone } from "../../../../lib/auth/zone";
 import CustomerCard from "../../../../components/CustomerCard";
 import ConfirmForm from "../../../../components/ConfirmForm";
 import SubmitButton from "../../../../components/SubmitButton";
@@ -23,6 +24,7 @@ export default async function AppointmentDetail({ params, searchParams }: { para
   const { id } = await params;
   const { notice } = await searchParams;
   const { db, user } = await requireClient();
+  const zone = await requireZone();
   const { data: a } = await db.from("appointments").select("*").eq("id", id).maybeSingle();
   if (!a) notFound(); // also what another business's id looks like: RLS returns nothing
 
@@ -54,7 +56,7 @@ export default async function AppointmentDetail({ params, searchParams }: { para
         <span className="rec-ico rec-appointment rec-big" aria-hidden="true"><Icon name="calendar" size={24} /></span>
         <div className="rec-who">
           <h1>{a.customer_name || "Appointment request"}</h1>
-          <p className="muted">+{a.customer_phone} · requested {fmt(a.created_at)}</p>
+          <p className="muted">+{a.customer_phone} · requested {fmt(a.created_at, zone)}</p>
           <div className="row" style={{ marginTop: 8 }}>
             <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
             {agreed && <Badge tone="brand">{agreed}</Badge>}
@@ -96,7 +98,7 @@ export default async function AppointmentDetail({ params, searchParams }: { para
                 controls={[{ name: "customer_email", kind: "email", value: email ?? "", placeholder: "customer@example.com", maxLength: 200 }]} />
               <InlineProp label="Assigned to" action={updateAppointment} hidden={hidden} emptyText="Click to assign" display={(a.assigned_to as string | null) || undefined}
                 controls={[{ name: "assignee_email", kind: "select", value: (a.assigned_to as string | null) ?? "", options: assignChoices(user.email, (a.assigned_to as string | null) ?? "") }]} />
-              <div className="rec-prop"><small>Requested</small><span>{fmt(a.created_at)}</span></div>
+              <div className="rec-prop"><small>Requested</small><span>{fmt(a.created_at, zone)}</span></div>
               <p className="hint" style={{ marginBottom: 0 }}>Click a value to change it. Nothing is sent to the customer unless you tick &ldquo;Notify customer&rdquo; when changing the status or the agreed time. Assigning emails the person you choose.</p>
             </div>
           </details>

@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import Link from "next/link";
 import SubmitButton from "../../../components/SubmitButton";
 import TimezoneSelect from "../../../components/TimezoneSelect";
@@ -9,6 +10,7 @@ import OnboardingBanner from "../OnboardingBanner";
 import { updateSettings } from "../actions";
 import { maskedKey, PROVIDER_LABELS, type AiMode, type KeyProvider, type KeyStatus } from "../../../lib/ai-keys";
 import { fmt } from "../../../lib/dashboard";
+import { displayNumber } from "../../../lib/whatsapp/display-number";
 import { assistantSetup, parseTab, SETTINGS_TABS } from "../../../lib/settings-tabs";
 import { removeAiKey, saveAiKey, setPlatformProvider, updateNotifications, updateWorkflows } from "./actions";
 import { BILLING_STATUS_UNAVAILABLE, detectEligibility, ELIGIBILITY_LABELS, FREE_SERVICE_MESSAGES, monthBounds, summariseUsage, WHATSAPP_MANAGER_URL, type UsageRow } from "../../../lib/wa-usage";
@@ -26,11 +28,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const { notice, tab: rawTab } = await searchParams;
   const tab = parseTab(rawTab);
   const { db, clientId } = await requireClient();
+  const zone = await requireZone();
   const { data: c } = await db.from("clients")
     .select("name, booking_link, ai_provider, ai_mode, ai_key_status, ai_key_last4, ai_key_checked_at, owner_email, monthly_message_cap, wa_phone_number_id, wa_free_allowance, wa_free_tier_seen_at, wa_paid_service_seen_at, onboarding_status, onboarding_step, status, workflow_settings").eq("id", clientId).single();
   const { data: n } = await db.from("notification_settings").select("primary_email, additional_emails, appointment_notifications, lead_notifications, handoff_notifications, ticket_notifications, delivery").eq("client_id", clientId).maybeSingle();
   const w = parseWorkflowSettings(c?.workflow_settings);
   const bh = businessHours(w);
+  const sameHours = bh.openTime === w.appointments.openTime && bh.closeTime === w.appointments.closeTime && bh.timezone === w.appointments.timezone && bh.workingDays.join() === w.appointments.workingDays.join();
   const mode = (c?.ai_mode ?? "platform") as AiMode;
   const status = (c?.ai_key_status ?? "none") as KeyStatus;
   const provider = (c?.ai_provider ?? "gemini") as KeyProvider;
@@ -46,6 +50,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     const { data: u, error: uErr } = await db.rpc("wa_usage_summary", { p_client_id: clientId, p_since: start.toISOString(), p_until: next.toISOString() });
     if (!uErr) delivered = summariseUsage((u ?? []) as UsageRow[], eligibility).reduce((n, x) => n + x.deliveredService, 0);
   }
+  const number = tab === "whatsapp" && c?.wa_phone_number_id ? await displayNumber(clientId, c.wa_phone_number_id) : null;
   const needsAttention = new Set(setup.steps.filter((x) => !x.done).map((x) => x.tab));
   const current = SETTINGS_TABS.find((t) => t.id === tab)!;
 
@@ -85,12 +90,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {tab === "ai" && (
         <section className="stack">
           <form action={updateSettings}>
-            <Card title="Assistant configuration" description="How the assistant names your business. Describe your business, opening hours and prices on the Knowledge base page.">
+            <Card title="Assistant configuration" description="How the assistant names your business. Add your business details on the About your business page.">
               <div className="stack">
                 <label className="field">Business name<input name="name" required maxLength={100} defaultValue={c?.name ?? ""} /></label>
                 <div className="row">
                   <ChangeAwareSubmit pendingText="Saving...">Save name</ChangeAwareSubmit>
-                  <Link href="/dashboard/knowledge">Open Knowledge base</Link>
+                  <Link href="/dashboard/knowledge">About your business</Link>
                 </div>
               </div>
             </Card>
@@ -103,8 +108,31 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             : <Badge tone="brand">Platform AI</Badge>}>
           <div className="stack">
             {mode === "byok" && status !== "none" && (
-              <p className="muted">Using {PROVIDER_LABELS[provider]} with the key ending <b>{maskedKey(c?.ai_key_last4)}</b>{c?.ai_key_checked_at ? ` (last checked ${fmt(c.ai_key_checked_at)})` : ""}.</p>
+              <p className="muted">Using {PROVIDER_LABELS[provider]} with the key ending <b>{maskedKey(c?.ai_key_last4)}</b>{c?.ai_key_checked_at ? ` (last checked ${fmt(c.ai_key_checked_at, zone)})` : ""}.</p>
             )}
+            {!(mode === "byok" && status === "valid") && (
+              <details open={mode === "byok" && status === "none"}>
+                <summary><b>How do I get a key?</b></summary>
+                <p style={{ marginTop: 8 }}>A key is a long password that lets your assistant use your own AI account.</p>
+                <p><b>Google Gemini</b></p>
+                <ol>
+                  <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and sign in with your Google account.</li>
+                  <li>Press <b>Create API key</b>.</li>
+                  <li><b>Turn on billing</b> for that key&apos;s project.</li>
+                  <li>Copy the key.</li>
+                  <li>Come back here, choose Google Gemini, paste it and press <b>Save key</b>.</li>
+                </ol>
+                <p><b>OpenAI</b></p>
+                <ol>
+                  <li>Open <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI&apos;s API keys page</a> and sign in.</li>
+                  <li>Add a payment method under Billing.</li>
+                  <li>Create a new secret key and copy it.</li>
+                  <li>Paste it here and press <b>Save key</b>.</li>
+                </ol>
+                <p className="hint"><b>Use a paid key.</b> On Google&apos;s free tier, what you send can be used to improve Google&apos;s products, and WhatsApp&apos;s terms do not allow customer chats to be used for training. Never share your key with anyone.</p>
+              </details>
+            )}
+            {mode === "byok" && status === "valid" && provider === "gemini" && <p className="hint">Make sure billing is on for your key&apos;s Google project. Free-tier content can be used by Google, which WhatsApp&apos;s terms do not allow for customer chats.</p>}
             <form action={saveAiKey} className="stack">
               <label className="field">AI provider
                 <select name="ai_provider" defaultValue={provider}>
@@ -142,13 +170,31 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       {tab === "workflows" && (
         <form action={updateWorkflows} className="stack">
+          <section className="card stack">
+            <h2>Opening hours</h2>
+            <p className="muted">When your business is open.</p>
+            <fieldset className="field"><legend>Working days </legend>
+              <div className="row">
+                {WEEKDAYS.map((d) => <label key={d} className="check"><input type="checkbox" name={`b_day_${d}`} defaultChecked={bh.workingDays.includes(d)} /> {WEEKDAY_LABELS[d]}</label>)}
+              </div>
+            </fieldset>
+            <label className="field">Time zone <span className="hint">The hours below are in this zone.</span>
+              <TimezoneSelect name="b_timezone" defaultValue={bh.timezone} zones={[...new Set([...(bh.timezone ? [bh.timezone] : []), ...TIME_ZONES])].sort()} />
+            </label>
+            <div className="row">
+              <label className="field">Opens <input type="time" name="b_open_time" defaultValue={bh.openTime} /></label>
+              <label className="field">Closes <input type="time" name="b_close_time" defaultValue={bh.closeTime} /></label>
+            </div>
+            <p className="hint">Keep these the same as the timings in your business file, and put your phone or email in that file.</p>
+          </section>
           <WorkflowCard name="appointments_enabled" title="Appointment requests" switchLabel="Collect appointment requests" defaultChecked={w.appointments.enabled}
             always={<label className="field">Booking link <span className="hint">Optional, for example Calendly. If set, the assistant shares it when a customer wants to book, instead of collecting a request. Works even if appointment requests are off.</span>
               <input name="booking_link" type="url" maxLength={500} defaultValue={c?.booking_link ?? ""} placeholder="https://calendly.com/your-name" />
             </label>}
-            description="With no booking link, the assistant collects the appointment details from the customer by itself (what it is for, preferred date and time, name), checks them against your working days and hours, and sends you a pending request to accept or reject on the Appointments page. With a booking link, it shares the link instead.">
+            description="Collects the date and time a customer wants, for you to accept or reject.">
 
-            <p className="hint">Customers can only request a day and time inside these working days, hours and time zone. They are separate from your Business hours below.</p>
+            <label className="check same-hours"><input type="checkbox" name="same_hours" defaultChecked={sameHours} /> Take appointments during my opening hours</label>
+            <div className="stack own-hours">
             <fieldset className="field"><legend>Working days <span className="hint">Information for the assistant. It never promises that a time is free: there is no calendar connection.</span></legend>
               <div className="row">
                 {WEEKDAYS.map((d) => <label key={d} className="check"><input type="checkbox" name={`day_${d}`} defaultChecked={w.appointments.workingDays.includes(d)} /> {WEEKDAY_LABELS[d]}</label>)}
@@ -161,29 +207,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <label className="field">Opens <input type="time" name="open_time" defaultValue={w.appointments.openTime} /></label>
               <label className="field">Closes <input type="time" name="close_time" defaultValue={w.appointments.closeTime} /></label>
             </div>
+            </div>
             <label className="field">Additional instructions (optional) <span className="hint">Added on top of the standard behaviour, never instead of it. For example: ask whether they are a new patient.</span>
               <textarea name="appointment_instructions" rows={3} maxLength={1000} defaultValue={w.appointments.instructions} />
             </label>
                     </WorkflowCard>
-          <section className="card stack">
-            <h2>Business hours</h2>
-            <p className="muted">Used only for closed-hours replies and the human handoff text. Appointments have their own hours in the Appointment requests card above. While you are closed, the assistant still answers normal questions from your Knowledge base as usual. Only when a customer asks to speak to a person does it say you are not available right now, when you are next available, and share your contact details from the Knowledge base.</p>
-            <fieldset className="field"><legend>Working days <span className="hint">Used for closed-hours replies and the human handoff text.</span></legend>
-              <div className="row">
-                {WEEKDAYS.map((d) => <label key={d} className="check"><input type="checkbox" name={`b_day_${d}`} defaultChecked={bh.workingDays.includes(d)} /> {WEEKDAY_LABELS[d]}</label>)}
-              </div>
-            </fieldset>
-            <label className="field">Time zone <span className="hint">The hours below are in this zone.</span>
-              <TimezoneSelect name="b_timezone" defaultValue={bh.timezone} zones={[...new Set([...(bh.timezone ? [bh.timezone] : []), ...TIME_ZONES])].sort()} />
-            </label>
-            <div className="row">
-              <label className="field">Opens <input type="time" name="b_open_time" defaultValue={bh.openTime} /></label>
-              <label className="field">Closes <input type="time" name="b_close_time" defaultValue={bh.closeTime} /></label>
-            </div>
-            <p className="hint">Keep your email, phone or WhatsApp number in your Knowledge base (core knowledge). While you are closed, the assistant shares those details exactly as written, and nothing it does not find there. Choose your time zone above so it knows when you are closed.</p>
-          </section>
           <WorkflowCard name="enquiries_enabled" title="Project enquiries" switchLabel="Collect project enquiries" defaultChecked={w.enquiries.enabled}
-            description="When a customer asks about a project or service, the assistant works out what it needs to know (service, description, key requirements, budget and timeline when relevant), asks naturally, shows a summary, and saves a lead only after the customer confirms. You do not need to list the questions.">
+            description="Collects what a customer needs and saves a lead once they confirm.">
 
             <label className="field">Services you offer <span className="hint">Helps the assistant understand what your business provides. One per line. It will not offer anything that is not listed.</span>
               <textarea name="services" rows={4} defaultValue={w.enquiries.services.join("\n")} placeholder={"Website design\nMobile apps"} />
@@ -196,7 +226,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             </label>
                     </WorkflowCard>
           <WorkflowCard name="support_enabled" title="Tickets" switchLabel="Log tickets" defaultChecked={w.support.enabled}
-            description="When a customer reports a problem (for example an order that didn't arrive), the assistant collects what the team needs (what went wrong, an order or reference number, context), shows a summary, and logs a ticket after the customer confirms. It then gives the customer the ticket number. It never promises a refund or a fix, and only marks a ticket urgent if the customer says so.">
+            description="Logs a customer's problem and gives them a ticket number. It never promises a refund or fix.">
 
             <label className="field">Categories (optional) <span className="hint">One per line, for example "Delivery" or "Billing". The assistant picks one if it fits.</span>
               <textarea name="support_categories" rows={3} defaultValue={w.support.categories.join("\n")} />
@@ -209,9 +239,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             </label>
                     </WorkflowCard>
           <WorkflowCard name="handoff_enabled" title="Human handoff" switchLabel="Hand chats over to my team" defaultChecked={w.handoff.enabled}
-            description="When a customer asks for a person, the assistant steps aside for that chat and you are emailed. Turn this off only if nobody can follow up.">
+            description="When a customer asks for a person, the assistant stops and you are emailed. WhatsApp expects a way to reach a person.">
 
-            <p className="hint">When your team is available: the assistant uses the Business hours card above.</p>
+            <p className="hint">When your team is available: the assistant uses your Opening hours above.</p>
             <label className="field">Expected response time <span className="hint">The assistant may tell customers this. Leave empty and it promises no time.</span>
               <input name="response_time" maxLength={100} defaultValue={w.handoff.responseTime} placeholder="within 1 business day" />
             </label>
@@ -225,19 +255,19 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       {tab === "notifications" && (
         <form action={updateNotifications} className="stack">
-        <Card title="Email notifications" description="Who is emailed about appointment requests, new leads and chats that need a person. Addresses are only used for these emails.">
+        <Card title="Email notifications" description="Who is emailed about appointment requests, project enquiries and chats that need a person.">
           <div className="stack">
             <label className="field">Main email <input type="email" name="primary_email" maxLength={200} defaultValue={n?.primary_email ?? c?.owner_email ?? ""} /></label>
             <label className="field">Additional recipients <span className="hint">Up to 5, separated by commas or new lines.</span>
               <textarea name="additional_emails" rows={2} defaultValue={(n?.additional_emails ?? []).join("\n")} />
             </label>
             <fieldset className="field">
-              <legend>How often <span className="hint">For new contacts, project enquiries, appointment requests and tickets. A chat that needs a person is always emailed straight away.</span></legend>
+              <legend>How often <span className="hint">For project enquiries, appointment requests and tickets. The daily summary also lists new contacts. A chat that needs a person is always emailed straight away.</span></legend>
               <label className="check"><input type="radio" name="delivery" value="daily" defaultChecked={(n?.delivery ?? "daily") === "daily"} /> One summary a day (recommended)</label>
               <label className="check"><input type="radio" name="delivery" value="immediate" defaultChecked={n?.delivery === "immediate"} /> An email for each one as it happens</label>
             </fieldset>
             <label className="check"><input type="checkbox" name="appointment_notifications" defaultChecked={n?.appointment_notifications ?? true} /> Appointment requests and changes</label>
-            <label className="check"><input type="checkbox" name="lead_notifications" defaultChecked={n?.lead_notifications ?? true} /> New leads</label>
+            <label className="check"><input type="checkbox" name="lead_notifications" defaultChecked={n?.lead_notifications ?? true} /> New project enquiries</label>
             <label className="check"><input type="checkbox" name="ticket_notifications" defaultChecked={n?.ticket_notifications ?? true} /> Tickets</label>
             <label className="check"><input type="checkbox" name="handoff_notifications" defaultChecked={n?.handoff_notifications ?? true} /> Chats that need a person</label>
           </div>
@@ -250,20 +280,20 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <Card title="WhatsApp connection" description="The WhatsApp Business number your customers message.">
           <div className="stack">
             <OnboardingBanner status={c?.onboarding_status} step={c?.onboarding_step} />
-            {c?.wa_phone_number_id && <p className="muted">Your WhatsApp Business Account is connected to Replyleaf. Meta messaging charges are separate from your Replyleaf subscription and are managed through your WhatsApp Business Account or messaging provider. See <Link href="/dashboard/usage">Usage</Link> for this month&apos;s messages.</p>}
+            {number && <p>Your number: <b>{number}</b></p>}
             {c?.wa_phone_number_id
-              ? <p className="muted">Phone number ID: <b>{c.wa_phone_number_id}</b>{mode === "platform" && <> · Monthly reply cap: {c?.monthly_message_cap} (set by the platform admin)</>}</p>
+              ? <details><summary className="muted">Technical details</summary><p className="muted">Phone number ID: <b>{c.wa_phone_number_id}</b>{mode === "platform" && <> · Monthly reply cap: {c?.monthly_message_cap} (set by the platform admin)</>}</p></details>
               : <Alert kind="warn">No WhatsApp number is connected yet. <Link href="/onboarding">Connect WhatsApp</Link></Alert>}
-            <div className="stack" style={{ gap: 6 }}>
-              <h3>How WhatsApp messaging works</h3>
+            <details>
+              <summary><b>How charges work</b></summary>
               <ul className="muted" style={{ margin: 0, paddingLeft: 18 }}>
                 <li><b>24-hour rule:</b> the assistant can reply freely for 24 hours after a customer&apos;s last message. After that WhatsApp only allows pre-approved templates, which Replyleaf does not send, so a late reply will not go out. Customers can message you again to reopen the window.</li>
                 <li><b>Who charges what:</b> your Replyleaf subscription is separate. Meta bills WhatsApp messaging to your own WhatsApp Business Account.</li>
                 <li><b>Free allowance:</b> Meta gives eligible numbers {FREE_SERVICE_MESSAGES.toLocaleString()} free service messages a month. {ELIGIBILITY_LABELS[eligibility]}{eligibility === "unknown" ? " yet (it is detected automatically from the delivery reports from WhatsApp)" : ""}.{delivered !== null && <> {delivered.toLocaleString()} delivered this month.</>} <Link href="/dashboard/usage">See Usage</Link>.</li>
                 <li><b>Prices</b> differ by country and message type and change over time, so they are not shown here. See <a href="https://developers.facebook.com/docs/whatsapp/pricing" target="_blank" rel="noopener noreferrer">Meta&apos;s pricing page</a>.</li>
               </ul>
-            </div>
             <p className="muted"><b>WhatsApp billing:</b> {BILLING_STATUS_UNAVAILABLE}. Replyleaf cannot see your Meta payment method or its status. Keep a payment method on your Meta account: delivery of service messages can stop once the free ones are used if there is none. Check it in <a href={WHATSAPP_MANAGER_URL} target="_blank" rel="noopener noreferrer">WhatsApp Manager</a> or with your messaging provider. Replyleaf never asks for or stores card details.</p>
+            </details>
           </div>
         </Card>
       )}

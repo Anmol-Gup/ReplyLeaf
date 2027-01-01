@@ -184,6 +184,9 @@ export function supabaseInboundDeps(): InboundDeps {
 
     async touchWebhook(phoneNumberIds) {
       await db.from("clients").update({ last_webhook_at: new Date().toISOString() }).in("wa_phone_number_id", phoneNumberIds);
+      // Traffic for the number proves the connection works, so stop "waiting to confirm" even if account_update never arrived.
+      await db.from("clients").update({ onboarding_status: "connected", onboarding_step: "confirmed", onboarding_updated_at: new Date().toISOString() })
+        .in("wa_phone_number_id", phoneNumberIds).eq("onboarding_status", "pending").eq("onboarding_step", "complete");
     },
 
     async reportDeliveryProblem(waMessageId, problem, detail) {

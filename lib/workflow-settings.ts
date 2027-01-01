@@ -210,14 +210,16 @@ export function renderClosedHours(status: OpenStatus): string {
 export function formToWorkflowInput(get: (name: string) => string | null): unknown {
   const on = (n: string) => get(n) !== null;
   const text = (n: string) => get(n) ?? "";
+  // One set of hours: with "same_hours" ticked, appointments take the opening hours (the "b_" fields).
+  const a = on("same_hours") ? "b_" : "";
   return {
     appointments: {
       enabled: on("appointments_enabled"),
       instructions: text("appointment_instructions"),
-      workingDays: WEEKDAYS.filter((d) => on(`day_${d}`)),
-      openTime: text("open_time") || "09:00",
-      closeTime: text("close_time") || "17:00",
-      timezone: text("timezone").trim() || null,
+      workingDays: WEEKDAYS.filter((d) => on(`${a}day_${d}`)),
+      openTime: text(`${a}open_time`) || "09:00",
+      closeTime: text(`${a}close_time`) || "17:00",
+      timezone: text(`${a}timezone`).trim() || null,
     },
     business: {
       workingDays: WEEKDAYS.filter((d) => on(`b_day_${d}`)),

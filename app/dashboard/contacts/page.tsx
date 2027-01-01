@@ -1,3 +1,4 @@
+import { requireZone } from "../../../lib/auth/zone";
 import Link from "next/link";
 import MultiSelectFilter from "../../../components/MultiSelectFilter";
 import BulkDelete from "../../../components/BulkDelete";
@@ -18,6 +19,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
   const { notice, q, status: statusRaw, page: pageRaw } = await searchParams;
   const { selected: statuses, explicit } = effectiveSelection(statusRaw, CONTACT_STATUSES, []); // nothing chosen = every status
   const { db } = await requireClient();
+  const zone = await requireZone();
   const { data, error } = await db.from("contacts")
     .select("id, name, phone, email, status, tags, suggested, created_at")
     .eq("spoke", true) // someone who has only sent a photo or a voice note is listed once they type something
@@ -56,7 +58,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
                     <td>{c.email ?? "-"}</td>
                     <td><Badge tone={STATUS_TONE[c.status] ?? "muted"}>{c.status}</Badge></td>
                     <td>{(c.tags as string[]).join(", ") || "-"}</td>
-                    <td>{fmtDay(c.created_at)}</td>
+                    <td>{fmtDay(c.created_at, zone)}</td>
                     <td><Link className="btn btn-secondary btn-sm" href={`/dashboard/contacts/${c.id}#edit`}>Edit</Link></td>
                   </tr>
                 );

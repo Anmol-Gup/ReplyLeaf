@@ -5,10 +5,10 @@ import { z } from "zod";
 // whether a request may be saved (feature switched on, the customer confirmed, required fields present).
 //
 // Intents: question (general question), appointment_request, project_enquiry, support_issue (a problem to raise),
-// human_needed (handoff), other.
+// human_needed (handoff), promotion (an advert or forward: no reply is sent), other.
 // Note: `answered` goes beyond the original spec. It is the signal we need for
 // "two failed answers => human takeover" and for logging unanswered questions.
-export const INTENTS = ["question", "appointment_request", "project_enquiry", "support_issue", "human_needed", "other"] as const;
+export const INTENTS = ["question", "appointment_request", "project_enquiry", "support_issue", "human_needed", "promotion", "other"] as const;
 export const FLOWS = ["appointment", "enquiry", "issue"] as const;
 export const STAGES = ["collecting", "awaiting_confirmation", "cancelled"] as const;
 export const ACTION_TYPES = ["none", "submit_appointment", "submit_lead", "submit_ticket"] as const;

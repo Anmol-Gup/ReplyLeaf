@@ -1,9 +1,30 @@
 // Small display helpers for the dashboard.
-export const fmt = (iso: string | null | undefined) =>
-  iso ? `${new Date(iso).toISOString().slice(0, 16).replace("T", " ")} UTC` : "-";
+/** Used when the business has not chosen a time zone. */
+export const DEFAULT_ZONE = "Asia/Kolkata";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The calendar and clock parts of an instant as read in a time zone. */
+const parts = (iso: string, zone: string) => {
+  const o: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso))) o[p.type] = p.value;
+  return { year: o.year, month: MONTHS[Number(o.month) - 1], day: Number(o.day), time: `${o.hour}:${o.minute}` };
+};
+
+/** "24 Oct 2026, 19:35" in the business's time zone. */
+export const fmt = (iso: string | null | undefined, zone: string = DEFAULT_ZONE) => {
+  if (!iso) return "-";
+  const p = parts(iso, zone);
+  return `${p.day} ${p.month} ${p.year}, ${p.time}`;
+};
 
 export const NOTICES: Record<string, { kind: "ok" | "warn" | "error"; text: string }> = {
   saved: { kind: "ok", text: "Saved." },
+  replies_off: { kind: "ok", text: "The assistant will not reply to this person. Their messages still arrive here." },
+  replies_on: { kind: "ok", text: "The assistant can reply to this person again." },
+  info_saved: { kind: "ok", text: "Saved. Your assistant uses this information now." },
+  answer_added: { kind: "ok", text: "Answer added to your information." },
+  info_too_long: { kind: "error", text: "That is more than your assistant can read (20,000 characters). Nothing was changed. Shorten the file and try again." },
   window_closed: { kind: "warn", text: "Not sent: the 24-hour WhatsApp window has closed for this customer. You can reply again once they message you (template messages come in a later phase)." },
   take_over_first: { kind: "warn", text: "Take over the conversation before replying, so the assistant stays silent." },
   send_failed: { kind: "error", text: "WhatsApp rejected the message. Nothing was sent. The admin has the details." },
@@ -14,14 +35,7 @@ export const NOTICES: Record<string, { kind: "ok" | "warn" | "error"; text: stri
   notes_needs_update: { kind: "error", text: "Notes aren't available just yet. We're finishing a quick setup on our side, so your note was not saved. Please try again in a little while." },
   record_deleted: { kind: "ok", text: "Deleted." },
   deleted: { kind: "ok", text: "The contact and all their messages were deleted." },
-  published: { kind: "ok", text: "Published. The assistant can use this document now." },
-  published_no_vectors: { kind: "warn", text: "Published, but the semantic-search index could not be built right now. Keyword search works; use Re-index later to add it." },
-  reindexed: { kind: "ok", text: "Re-indexed." },
-  no_changes: { kind: "warn", text: "Nothing was changed, so no new version was saved." },
-  doc_deleted: { kind: "ok", text: "Document deleted." },
-  discarded: { kind: "ok", text: "Draft discarded." },
   extract_failed: { kind: "error", text: "That file could not be used." },
-  too_many_docs: { kind: "error", text: "You have reached the limit of 5 documents. Archive or merge some documents, then try again." },
   not_found: { kind: "error", text: "Not found." },
   appt_done: { kind: "ok", text: "Appointment updated." },
   appt_nothing_to_notify: { kind: "warn", text: "Saved. Nothing was sent to the customer because the status and the agreed time did not change." },
@@ -69,18 +83,14 @@ export const NOTICES: Record<string, { kind: "ok" | "warn" | "error"; text: stri
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "14:05" in UTC, for chat bubbles. */
-export const fmtTime = (iso: string | null | undefined) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-};
+/** "19:35" in the business's time zone, for chat bubbles. */
+export const fmtTime = (iso: string | null | undefined, zone: string = DEFAULT_ZONE) => (iso ? parts(iso, zone).time : "");
 
-/** "24 Oct" in UTC, for day dividers and lists. */
-export const fmtDay = (iso: string | null | undefined) => {
+/** "24 Oct" in the business's time zone, for day dividers and lists. */
+export const fmtDay = (iso: string | null | undefined, zone: string = DEFAULT_ZONE) => {
   if (!iso) return "";
-  const d = new Date(iso);
-  return `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]}`;
+  const p = parts(iso, zone);
+  return `${p.day} ${p.month}`;
 };
 
 /** Plain-language state of the 24-hour WhatsApp window. */

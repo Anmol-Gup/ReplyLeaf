@@ -21,12 +21,20 @@ export async function updateLead(formData: FormData) {
   const v = parsed.data;
   const { data } = await supabaseAdmin().from("leads")
     .update({ status: v.status, follow_up_at: v.follow_up_at || null, internal_notes: v.notes || null, updated_at: new Date().toISOString() })
-    .eq("id", v.id).eq("client_id", clientId).select("id");
+    .eq("id", v.id).eq("client_id", clientId).select("id, contact_id");
   if (!data?.length) return redirect("/dashboard/leads?notice=not_found");
+  if (v.status === "won") await markCustomer(clientId, data[0].contact_id);
   revalidatePath("/dashboard/leads");
   revalidatePath("/dashboard"); // the Overview counts change too
   revalidatePath(`/dashboard/leads/${v.id}`);
   return redirect(`/dashboard/leads/${v.id}?notice=lead_saved`);
+}
+
+/** A won lead makes the person a customer. Moving the lead back later leaves the contact as it is (the owner can edit it). */
+async function markCustomer(clientId: string, contactId: string | null) {
+  if (!contactId) return;
+  await supabaseAdmin().from("contacts").update({ status: "customer" }).eq("id", contactId).eq("client_id", clientId);
+  revalidatePath("/dashboard/contacts");
 }
 
 // Everything about a lead in one save: status, follow-up date, the customer's name, the service, description, budget, timeline,
@@ -50,8 +58,9 @@ export async function updateLeadDetails(formData: FormData) {
       status: v.status, follow_up_at: v.follow_up_at || null, ...(formData.has("notes") ? { internal_notes: v.notes || null } : {}), // notes now live in Activities
       customer_name: v.customer_name || null, project_type: v.project_type, description: v.description, budget: v.budget || null, timeline: v.timeline || null, updated_at: new Date().toISOString(),
     })
-    .eq("id", v.id).eq("client_id", clientId).select("id");
+    .eq("id", v.id).eq("client_id", clientId).select("id, contact_id");
   if (!data?.length) return redirect("/dashboard/leads?notice=not_found");
+  if (v.status === "won") await markCustomer(clientId, data[0].contact_id);
   // Replace the requirement list (delete, then insert), always scoped to this business and this lead.
   await db.from("lead_requirements").delete().eq("lead_id", v.id).eq("client_id", clientId);
   const reqs = parseRequirementLines(v.requirements);

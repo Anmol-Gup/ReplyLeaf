@@ -15,9 +15,11 @@ import { requeueUnanswered } from "../../lib/resume-requeue";
 import { supabaseAdmin } from "../../lib/supabase-admin";
 import { supabaseBatchDeps } from "../../lib/supabase-batch";
 import { sendClientText } from "../../lib/supabase-deps";
-import { MAX_DOCUMENTS } from "../../lib/kb/chunk";
+import { withRepliesOff } from "../../lib/auto-reply";
+import { doneSteps, GO_LIVE_KEY } from "../../lib/go-live";
+import { appendAnswer, BACKUP_TITLE, MAX_INFO_CHARS, normaliseInfo } from "../../lib/business-info";
+import { currentInfo } from "../../lib/business-info-store";
 import { ExtractError, extractText, MAX_UPLOAD_BYTES } from "../../lib/kb/extract";
-import { publishDocument, reindexDocument } from "../../lib/kb/publish";
 import { isWithinWindow } from "../../lib/whatsapp/window";
 
 // SECURITY MODEL: every action starts with requireClient(), which verifies the
@@ -147,6 +149,28 @@ export async function updateContact(formData: FormData) {
   flash(back, "saved");
 }
 
+/** "Don't reply to this person" on or off. Their messages still arrive; the assistant just stays silent. */
+export async function setAutoReply(formData: FormData) {
+  const { clientId } = await requireClient();
+  const id = uuid.parse(formData.get("id"));
+  const conversation = uuid.safeParse(formData.get("conversation"));
+  const db = supabaseAdmin();
+  const { data } = await db.from("contacts").select("tags").eq("id", id).eq("client_id", clientId).maybeSingle();
+  if (!data) return flash("/dashboard/contacts", "not_found");
+  const off = formData.get("off") === "yes";
+  await db.from("contacts").update({ tags: withRepliesOff((data.tags as string[]) ?? [], off) }).eq("id", id).eq("client_id", clientId);
+  flash(conversation.success ? `/dashboard/conversations/${conversation.data}` : `/dashboard/contacts/${id}`, off ? "replies_off" : "replies_on");
+}
+
+/** The owner says a "Before you go live" step is done. Kept on their own login. */
+export async function markGoLiveStep(formData: FormData) {
+  const { user } = await requireClient();
+  const step = z.enum(["meta_payment", "paid_ai_key"]).parse(formData.get("step"));
+  const done = [...new Set([...doneSteps(user.user_metadata), step])];
+  await supabaseAdmin().auth.admin.updateUserById(user.id, { user_metadata: { ...user.user_metadata, [GO_LIVE_KEY]: done } });
+  revalidatePath("/dashboard");
+}
+
 // Suggestions are model guesses: only an explicit click here overwrites a value.
 export async function resolveSuggestion(formData: FormData) {
   const { clientId } = await requireClient();
@@ -220,160 +244,95 @@ export async function updateSettings(formData: FormData) {
   redirect("/dashboard/settings?tab=ai&notice=saved");
 }
 
-// --------------------------------------------------------------- knowledge
-export async function updateKnowledge(formData: FormData) {
-  const { clientId } = await requireClient();
-  await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
-  const text = z.string().max(8000).safeParse(formData.get("kb_text"));
-  if (!text.success) return flash("/dashboard/knowledge", "invalid");
-  await supabaseAdmin().from("clients").update({ kb_text: text.data || null }).eq("id", clientId);
-  await touchKnowledge(clientId);
-  revalidatePath("/dashboard"); // the Overview changes too
-  flash("/dashboard/knowledge", "saved");
-}
-
-// --------------------------------------------------- knowledge: documents
+// --------------------------------------------------- about your business (one file)
 const KB = "/dashboard/knowledge";
-/** Marks that the knowledge changed (core text saved, document deleted) so older assistant replies are not shown to the model. Never blocks the action: it is skipped until migration 0031 is applied. */
+/** Marks that the information changed, so older assistant replies are not shown to the model. Never blocks the action: it is skipped until migration 0031 is applied. */
 async function touchKnowledge(clientId: string) {
   try { await supabaseAdmin().from("clients").update({ kb_changed_at: new Date().toISOString() }).eq("id", clientId); } catch { /* optional */ }
 }
-const titleSchema = z.string().trim().min(1).max(200);
-const contentSchema = z.string().trim().min(1).max(200_000);
 
-// Step 1: paste text or upload a file. Creates a DRAFT only; nothing is searchable
-// until the owner reviews the extracted text and confirms (publishDocumentAction).
-/** Drafts and active documents (archived ones are not counted). */
-async function countOpenDocuments(clientId: string): Promise<number> {
-  const { count } = await supabaseAdmin().from("kb_documents").select("id", { count: "exact", head: true })
-    .eq("client_id", clientId).neq("status", "archived");
-  return count ?? 0;
-}
-
-
-export async function createDocument(formData: FormData) {
+// Step 1: upload a file. Creates a DRAFT only; the assistant uses nothing until the owner saves it (saveInfo).
+export async function uploadInfo(formData: FormData) {
   const { clientId } = await requireClient();
   await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
-  if (await countOpenDocuments(clientId) >= MAX_DOCUMENTS) return flash(KB, "too_many_docs");
   const file = formData.get("file");
-  let text = String(formData.get("text") ?? "");
-  let title = String(formData.get("title") ?? "").trim();
-  let source = "paste";
-  let filename: string | null = null;
-
-  if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_UPLOAD_BYTES) return redirect(`${KB}?notice=extract_failed&why=too_large`);
-    try {
-      const out = extractText(file.name, Buffer.from(await file.arrayBuffer()));
-      text = out.text; source = out.source; filename = file.name.slice(0, 200);
-      title ||= file.name.replace(/\.[^.]+$/, "");
-    } catch (e) {
-      const why = e instanceof ExtractError ? e.code : "unreadable";
-      return redirect(`${KB}?notice=extract_failed&why=${why}`);
-    }
+  if (!(file instanceof File) || file.size === 0) return flash(KB, "invalid");
+  if (file.size > MAX_UPLOAD_BYTES) return redirect(`${KB}?notice=extract_failed&why=too_large`);
+  let out;
+  try {
+    out = extractText(file.name, Buffer.from(await file.arrayBuffer()));
+  } catch (e) {
+    return redirect(`${KB}?notice=extract_failed&why=${e instanceof ExtractError ? e.code : "unreadable"}`);
   }
-
-  title ||= text.trim().split("\n")[0]?.slice(0, 80) ?? "";
-  const t = titleSchema.safeParse(title);
-  const c = contentSchema.safeParse(text);
-  if (!t.success || !c.success) return flash(KB, "invalid");
-
-  const { data, error } = await supabaseAdmin().from("kb_documents")
-    .insert({ client_id: clientId, title: t.data, content: c.data, status: "draft", source, filename })
+  if (out.text.length > MAX_INFO_CHARS) return flash(KB, "info_too_long");
+  const db = supabaseAdmin();
+  await db.from("kb_documents").delete().eq("client_id", clientId).eq("status", "draft"); // only one file waits at a time
+  const { data, error } = await db.from("kb_documents")
+    .insert({ client_id: clientId, title: file.name.slice(0, 200), content: out.text, status: "draft", source: out.source, filename: file.name.slice(0, 200) })
     .select("id").single();
-  if (error) throw new Error(`creating document failed: ${error.message}`);
-  redirect(`${KB}/documents/${data.id}`);
+  if (error) throw new Error(`creating draft failed: ${error.message}`);
+  redirect(`${KB}/review/${data.id}`);
 }
 
-// Step 2: the owner confirmed the (possibly edited) text. Chunk, embed, publish a new version.
-export async function publishDocumentAction(formData: FormData) {
-  const { clientId, user } = await requireClient();
+// Step 2: the owner checked the text. It replaces what the assistant knew; the old information is kept as a backup.
+export async function saveInfo(formData: FormData) {
+  const { clientId } = await requireClient();
   await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
   const id = uuid.parse(formData.get("id"));
-  const back = `${KB}/documents/${id}`;
-  const t = titleSchema.safeParse(formData.get("title"));
-  const c = contentSchema.safeParse(formData.get("content"));
-  if (!t.success || !c.success) return flash(back, "invalid");
-  // Nothing changed on a published document: do not create an identical new version. (Browsers post line breaks as CRLF.)
-  const norm = (x: string) => x.replace(/\r\n/g, "\n").trim();
-  const { data: current } = await supabaseAdmin().from("kb_documents").select("title, content, status, version").eq("id", id).eq("client_id", clientId).maybeSingle();
-  if (current && current.status !== "draft" && current.version > 0 && current.title === t.data && norm(current.content ?? "") === norm(c.data)) return flash(back, "no_changes");
-  let result;
-  try {
-    result = await publishDocument(clientId, id, t.data, c.data, user.id);
-  } catch (e) {
-    console.error("publish failed", e instanceof Error ? e.message : e);
-    return flash(back, "invalid");
+  const text = normaliseInfo(String(formData.get("content") ?? ""));
+  if (!text) return flash(`${KB}/review/${id}`, "invalid");
+  if (text.length > MAX_INFO_CHARS) return flash(KB, "info_too_long");
+  const db = supabaseAdmin();
+
+  const previous = await currentInfo(clientId);
+  if (previous) {
+    await db.from("kb_documents").delete().eq("client_id", clientId).eq("status", "archived").eq("title", BACKUP_TITLE);
+    const { error } = await db.from("kb_documents").insert({ client_id: clientId, title: BACKUP_TITLE, content: previous, status: "archived", source: "paste" });
+    if (error) throw new Error(`keeping the previous information failed: ${error.message}`); // never overwrite without a copy
   }
+  const { error } = await db.from("clients").update({ kb_text: text }).eq("id", clientId);
+  if (error) throw new Error(`saving failed: ${error.message}`);
+  // One source only: documents added before are no longer searched (kept, not deleted).
+  await db.from("kb_documents").update({ status: "archived", updated_at: new Date().toISOString() }).eq("client_id", clientId).eq("status", "active");
+  await db.from("kb_documents").delete().eq("client_id", clientId).eq("id", id).eq("status", "draft");
+  await touchKnowledge(clientId);
   revalidatePath("/dashboard"); // the Overview changes too
-  flash(back, result.embedded ? "published" : "published_no_vectors");
+  flash(KB, "info_saved");
 }
 
-export async function discardDraft(formData: FormData) {
+export async function discardInfo(formData: FormData) {
   const { clientId } = await requireClient();
   const id = uuid.parse(formData.get("id"));
   await supabaseAdmin().from("kb_documents").delete().eq("id", id).eq("client_id", clientId).eq("status", "draft");
-  flash(KB, "discarded");
+  redirect(KB);
 }
 
-// Permanent delete of a document in any state (draft, active or archived). Its versions and search chunks go with it (database cascade),
-// so the assistant stops using it at once. The id must belong to the signed-in business.
-export async function deleteDocument(formData: FormData) {
+/** An unanswered question: the owner types the answer and it is added to the information. */
+export async function addAnswer(formData: FormData) {
   const { clientId } = await requireClient();
+  await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
   const id = uuid.parse(formData.get("id"));
-  await supabaseAdmin().from("kb_documents").delete().eq("id", id).eq("client_id", clientId);
+  const answer = z.string().trim().min(1).max(1000).safeParse(formData.get("answer"));
+  if (!answer.success) return flash(KB, "invalid");
+  const db = supabaseAdmin();
+  const [{ data: q }, { data: client }] = await Promise.all([
+    db.from("unanswered_questions").select("question").eq("id", id).eq("client_id", clientId).maybeSingle(),
+    db.from("clients").select("kb_text").eq("id", clientId).single(),
+  ]);
+  if (!q) return flash(KB, "not_found");
+  const text = appendAnswer(client?.kb_text ?? null, q.question, answer.data);
+  if (text.length > MAX_INFO_CHARS) return flash(KB, "info_too_long");
+  const { error } = await db.from("clients").update({ kb_text: text }).eq("id", clientId);
+  if (error) throw new Error(`saving the answer failed: ${error.message}`);
+  await db.from("unanswered_questions").update({ status: "resolved" }).eq("id", id).eq("client_id", clientId);
   await touchKnowledge(clientId);
-  revalidatePath(KB);
-  revalidatePath("/dashboard"); // the Overview changes too
-  flash(KB, "doc_deleted");
+  revalidatePath("/dashboard");
+  flash(KB, "answer_added");
 }
 
-export async function setDocumentStatus(formData: FormData) {
-  const { clientId } = await requireClient();
-  await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
-  const id = uuid.parse(formData.get("id"));
-  const status = z.enum(["active", "archived"]).parse(formData.get("status"));
-  // Un-archiving brings a document back into the limit.
-  if (status === "active" && await countOpenDocuments(clientId) >= MAX_DOCUMENTS) return flash(`${KB}/documents/${id}`, "too_many_docs");
-  await supabaseAdmin().from("kb_documents").update({ status, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("client_id", clientId).gt("version", 0);
-  revalidatePath(`${KB}/documents/${id}`);
-  revalidatePath(KB); // the list this can be done from
-  revalidatePath("/dashboard"); // the Overview changes too
-}
-
-// Restoring creates a NEW version with the old text, so history is never rewritten.
-export async function restoreVersion(formData: FormData) {
-  const { clientId, user } = await requireClient();
-  await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
-  const id = uuid.parse(formData.get("id"));
-  const version = z.coerce.number().int().positive().parse(formData.get("version"));
-  const { data: v } = await supabaseAdmin().from("kb_document_versions").select("title, content")
-    .eq("client_id", clientId).eq("document_id", id).eq("version", version).maybeSingle();
-  if (!v) return flash(KB, "not_found");
-  const result = await publishDocument(clientId, id, v.title, v.content, user.id);
-  flash(`${KB}/documents/${id}`, result.embedded ? "published" : "published_no_vectors");
-}
-
-export async function reindexDocumentAction(formData: FormData) {
-  const { clientId } = await requireClient();
-  await requirePaidAccess(clientId); // paid feature: blocked while the subscription is inactive (see lib/billing/access.ts)
-  const id = uuid.parse(formData.get("id"));
-  const back = `${KB}/documents/${id}`;
-  try {
-    const r = await reindexDocument(clientId, id);
-    flash(back, r.embedded ? "reindexed" : "published_no_vectors");
-  } catch (e) {
-    if (e instanceof Error && e.message.includes("NEXT_REDIRECT")) throw e;
-    console.error("reindex failed", e instanceof Error ? e.message : e);
-    flash(back, "invalid");
-  }
-}
-
-export async function resolveQuestion(formData: FormData) {
+export async function dismissQuestion(formData: FormData) {
   const { clientId } = await requireClient();
   const id = uuid.parse(formData.get("id"));
-  const status = z.enum(["resolved", "dismissed"]).parse(formData.get("status"));
-  await supabaseAdmin().from("unanswered_questions").update({ status }).eq("id", id).eq("client_id", clientId);
+  await supabaseAdmin().from("unanswered_questions").update({ status: "dismissed" }).eq("id", id).eq("client_id", clientId);
   revalidatePath(KB);
 }
