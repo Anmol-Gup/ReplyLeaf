@@ -51,6 +51,8 @@ export const workflowSettingsSchema = z.object({
     availability: text(200).default(""),
     responseTime: text(100).default(""),
     escalationInstructions: text(1000).default(""),
+    // Hours without a reply from the owner before an answered chat goes back to the assistant. 0 = never.
+    resumeAfterHours: z.number().int().min(0).max(168).default(12),
   }).prefault({}),
 });
 
@@ -244,6 +246,7 @@ export function formToWorkflowInput(get: (name: string) => string | null): unkno
       availability: text("availability"),
       responseTime: text("response_time"),
       escalationInstructions: text("escalation_instructions"),
+      resumeAfterHours: Number(text("resume_after_hours") || 12),
     },
   };
 }

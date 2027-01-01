@@ -17,15 +17,17 @@ export function goLiveSteps(o: { ownKey: boolean; provider: "gemini" | "openai" 
     ],
   }];
   if (o.ownKey) steps.push(o.provider === "gemini"
-    ? { id: "paid_ai_key", title: "Turn on billing for your Gemini key", detail: "On the free tier, Google can use your customers' messages to improve its products.", href: "https://aistudio.google.com/apikey", linkText: "Open Google AI Studio", guide: "/guide.html#paid-key", steps: [
+    ? { id: "paid_ai_key", title: "Turn on billing for your AI key (Gemini)", detail: "On the free tier, Google can use your customers' messages to improve its products.", href: "https://aistudio.google.com/apikey", linkText: "Open Google AI Studio", guide: "/guide.html#paid-key", steps: [
       "Sign in with the Google account that made your key.",
       "Find your key and choose the option to set up billing for its project.",
       "Add a billing account and a payment card in Google Cloud.",
       "Check that the project no longer shows as free tier. Your key stays the same.",
+      "Prefer OpenAI? Choose OpenAI and save your OpenAI key in Settings, AI, and this step changes to match.",
     ] }
-    : { id: "paid_ai_key", title: "Add billing to your OpenAI account", detail: "The assistant cannot reply without it.", href: "https://platform.openai.com/settings/organization/billing/overview", linkText: "Open OpenAI billing", guide: "/guide.html#paid-key", steps: [
+    : { id: "paid_ai_key", title: "Add billing for your AI key (OpenAI)", detail: "The assistant cannot reply without it.", href: "https://platform.openai.com/settings/organization/billing/overview", linkText: "Open OpenAI billing", guide: "/guide.html#paid-key", steps: [
       "Sign in to the account that made your key.",
       "Add a payment method and some credit.",
+      "Prefer Gemini? Choose Gemini and save your Gemini key in Settings, AI, and this step changes to match.",
     ] });
   return steps;
 }

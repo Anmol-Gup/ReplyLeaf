@@ -169,6 +169,7 @@ export async function markGoLiveStep(formData: FormData) {
   const done = [...new Set([...doneSteps(user.user_metadata), step])];
   await supabaseAdmin().auth.admin.updateUserById(user.id, { user_metadata: { ...user.user_metadata, [GO_LIVE_KEY]: done } });
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/settings");
 }
 
 // Suggestions are model guesses: only an explicit click here overwrites a value.

@@ -10,6 +10,7 @@ import { clip, fmtDay, matches } from "../../../lib/dashboard";
 import { effectiveSelection } from "../../../lib/filters";
 import { buildQuery, paginate } from "../../../lib/paginate";
 import { PRIORITIES, PRIORITY_LABELS, priorityOf, TICKET_LABELS, TICKET_STATUSES, TICKET_TONES, ticketOverview, ticketRef, type TicketStatus } from "../../../lib/tickets";
+import { fetchAll } from "../../../lib/fetch-all";
 import Notice from "../Notice";
 import { bulkDeleteTickets } from "./actions";
 
@@ -28,8 +29,8 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
 
   // assigned_user_id comes from the latest migration; without it the list still loads (assignee names just fall back to the old text).
   const cols = "id, customer_name, customer_phone, subject, category, priority, status, assigned_to, created_at";
-  const first = await db.from("tickets").select(`${cols}, assigned_user_id`).order("created_at", { ascending: false }).limit(500);
-  const older = first.error ? await db.from("tickets").select(cols).order("created_at", { ascending: false }).limit(500) : null;
+  const first = await fetchAll((from, to) => db.from("tickets").select(`${cols}, assigned_user_id`).order("created_at", { ascending: false }).range(from, to));
+  const older = first.error ? await fetchAll((from, to) => db.from("tickets").select(cols).order("created_at", { ascending: false }).range(from, to)) : null;
   const data = (older ? older.data : first.data) as unknown[] | null;
   const error = older ? older.error : first.error;
   const all = (data ?? []) as unknown as Row[];
@@ -45,7 +46,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
     (statuses.length === 0 || statuses.includes(r.status)) &&
     (priorities.length === 0 || priorities.includes(priorityOf(r.priority))) &&
     matches(q, r.customer_name, r.customer_phone, r.subject, r.category, assignee(r), ticketRef(r.id), TICKET_LABELS[r.status]));
-  const paged = paginate(matching, pageRaw, 15);
+  const paged = paginate(matching, pageRaw, 10);
 
   return (
     <>

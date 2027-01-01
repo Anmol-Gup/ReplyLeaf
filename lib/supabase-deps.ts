@@ -1,3 +1,4 @@
+import { resumeIfQuiet } from "./auto-resume";
 import { eventCategory, recipientsFor, sendNow } from "./notify-settings";
 import { decryptSecret } from "./crypto";
 import { getMailer } from "./email/mailer";
@@ -130,6 +131,10 @@ export function supabaseInboundDeps(): InboundDeps {
         .maybeSingle();
       if (error) throw new Error(`client lookup failed: ${error.message}`);
       return data;
+    },
+
+    async resumeIfQuiet(clientId, phone) {
+      await resumeIfQuiet(db, clientId, phone);
     },
 
     async recordInbound(clientId, msg) {

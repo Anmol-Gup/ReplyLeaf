@@ -46,6 +46,10 @@ export function isUpcoming(a: ApptLike, today: string): boolean {
   return !d || d >= today;
 }
 
+/** Still unconfirmed although the day asked for has gone by. */
+export const isDatePassed = (a: ApptLike, today: string) =>
+  (a.status === "pending" || a.status === "reschedule_requested") && /^\d{4}-\d{2}-\d{2}$/.test(a.preferred_date ?? "") && (a.preferred_date as string) < today;
+
 export function overview(rows: ApptLike[], today: string) {
   return {
     pending: rows.filter((r) => r.status === "pending" || r.status === "reschedule_requested").length,

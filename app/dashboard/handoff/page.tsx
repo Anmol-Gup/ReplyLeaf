@@ -13,7 +13,8 @@ import {
 } from "../../../lib/handoff";
 import { buildQuery, paginate } from "../../../lib/paginate";
 import Notice from "../Notice";
-import { queueTakeOver } from "./actions";
+import ConfirmForm from "../../../components/ConfirmForm";
+import { queueResumeAi, queueTakeOver, resumeAllMine } from "./actions";
 
 type Handoff = {
   id: string; conversation_id: string; source: HandoffSource; reason: string | null; ai_summary: string | null;
@@ -63,7 +64,8 @@ export default async function HumanHandoff({ searchParams }: { searchParams: Pro
   const isOpen = (h: Handoff) => h.status !== "resolved";
   const counts = {
     waiting: rows.filter((r) => r.h.status === "requested" || r.h.status === "assigned").length,
-    unassigned: rows.filter((r) => isOpen(r.h) && !r.h.assigned_user_id).length,
+    unassigned: rows.filter((r) => (r.h.status === "requested" || r.h.status === "assigned") && !r.h.assigned_user_id).length,
+    resumable: rows.filter((r) => r.h.status === "human_active" && (!r.h.assigned_user_id || r.h.assigned_user_id === user.id)).length,
     mine: rows.filter((r) => isOpen(r.h) && r.h.assigned_user_id === user.id).length,
     resolved: rows.filter((r) => r.h.status === "resolved").length,
   };
@@ -86,6 +88,11 @@ export default async function HumanHandoff({ searchParams }: { searchParams: Pro
         <div className="stat stat-card stat-green"><span className="stat-icon"><Icon name="users" /></span><div><span>Assigned to me</span><b>{counts.mine}</b><small>Conversations you are handling</small></div></div>
         <div className="stat stat-card"><span className="stat-icon"><Icon name="check" /></span><div><span>Resolved</span><b>{counts.resolved}</b><small>Completed handoffs</small></div></div>
       </div>
+      {counts.resumable > 1 && (
+        <ConfirmForm action={resumeAllMine} className="row" message={`Let the assistant reply again in all ${counts.resumable} chats you have replied to or taken over? Nothing is sent now.`}>
+          <SubmitButton small variant="secondary" pendingText="Resuming...">Resume assistant in all {counts.resumable} chats</SubmitButton>
+        </ConfirmForm>
+      )}
       <div className="filters">
         <div className="conv-filters" role="group" aria-label="Filter requests">
           {VIEWS.map((v) => <Link key={v} className={`pill${v === view ? " on" : ""}`} aria-current={v === view ? "true" : undefined} href={`/dashboard/handoff${buildQuery({ view: v === "all" ? null : v, q })}`}>{VIEW_LABELS[v]} <span className="pill-count">{viewCount[v]}</span></Link>)}
@@ -103,25 +110,29 @@ export default async function HumanHandoff({ searchParams }: { searchParams: Pro
             const open = isOpen(h);
             const owner = nameOf(h.assigned_user_id) ?? h.assigned_to;
             const mine = h.assigned_user_id === user.id;
-            const waiting = open && !owner;
+            const yours = h.status === "human_active" && !owner; // answered from the phone: nobody is kept waiting
+            const waiting = open && !owner && !yours;
             return (
               <li key={h.id} className={`hcard${waiting ? " hcard-waiting" : ""}`}>
                 <div className="hcard-top">
                   <div className="who-cell"><Avatar name={name || "?"} phone={!name} />
                     <div><Link href={`/dashboard/handoff/${h.id}`}><b>{name || `+${phone}`}</b></Link>{name && <span className="muted">+{phone}</span>}</div></div>
-                  <Badge tone={!open ? "success" : owner ? "brand" : "warn"}>{!open ? "Resolved" : owner ? "Assigned" : "Waiting"}</Badge>
+                  <Badge tone={!open ? "success" : waiting ? "warn" : "brand"}>{!open ? "Resolved" : yours ? "With you" : owner ? "Assigned" : "Waiting"}</Badge>
                 </div>
                 <div><span className="reason-chip" title={h.reason ?? SOURCE_LABELS[h.source]}>{SHORT_SOURCE_LABELS[h.source]}</span></div>
-                <p className="hcard-summary">{clip(h.ai_summary || "No summary.", 180)}</p>
-                <p className="hcard-last"><span className="muted">Customer said:</span> {last ? clip(last, 110) : "-"}</p>
+                {h.ai_summary && <p className="hcard-summary">{clip(h.ai_summary, 180)}</p>}
+                {last && <p className="hcard-last"><span className="muted">Customer said:</span> {clip(last, 110)}</p>}
                 <div className="hcard-foot">
                   <span className="muted">
-                    {open ? <><span className={waiting ? "since-hot" : undefined}>Waiting {ago(h.created_at).replace(" ago", "")}</span> · </> : <>Resolved {whenText(h.resolved_at)} · </>}
-                    {owner ? (mine ? "Assigned to you" : `Assigned to ${owner}`) : "Unassigned"}
+                    {yours ? <>Started {ago(h.created_at)}</> : open ? <><span className={waiting ? "since-hot" : undefined}>Waiting {ago(h.created_at).replace(" ago", "")}</span> · </> : <>Resolved {whenText(h.resolved_at)} · </>}
+                    {yours ? null : owner ? (mine ? "Assigned to you" : `Assigned to ${owner}`) : "Unassigned"}
                   </span>
                   <div className="row" style={{ flexWrap: "nowrap", marginLeft: "auto" }}>
                     {waiting && (
                       <form action={queueTakeOver}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="back" value={here} /><SubmitButton small variant="secondary" pendingText="Taking over...">Take over</SubmitButton></form>
+                    )}
+                    {h.status === "human_active" && (!h.assigned_user_id || mine) && (
+                      <form action={queueResumeAi}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="back" value={here} /><SubmitButton small variant="secondary" pendingText="Resuming...">Resume AI</SubmitButton></form>
                     )}
                     <Link className="btn btn-sm btn-primary" href={`/dashboard/conversations/${h.conversation_id}`}>Open conversation</Link>
                   </div>

@@ -7,8 +7,10 @@ import { Badge, EmptyState, ErrorState, PageHeader, SearchBox, Stat } from "../.
 import { requireClient } from "../../../lib/auth/session";
 import { fmtDay, matches } from "../../../lib/dashboard";
 import { effectiveSelection } from "../../../lib/filters";
-import { APPOINTMENT_STATUSES, isUpcoming, OWNER_STATUSES, overview, STATUS_LABELS, STATUS_TONES, whenText, type AppointmentStatus } from "../../../lib/appointments";
+import { APPOINTMENT_STATUSES, isDatePassed, isUpcoming, OWNER_STATUSES, overview, STATUS_LABELS, STATUS_TONES, whenText, type AppointmentStatus } from "../../../lib/appointments";
 import { buildQuery, paginate } from "../../../lib/paginate";
+import { todayInZone } from "../../../lib/workflow";
+import { fetchAll } from "../../../lib/fetch-all";
 import Notice from "../Notice";
 import { bulkDeleteAppointments } from "./actions";
 
@@ -24,11 +26,11 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
   const onlyUpcoming = upcomingRaw === "1";
   const { db } = await requireClient(); // RLS: only this business's rows can come back
   const zone = await requireZone();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInZone(new Date(), zone);
 
-  const { data, error } = await db.from("appointments")
+  const { data, error } = await fetchAll((from, to) => db.from("appointments")
     .select("id, contact_id, customer_name, customer_phone, customer_email, purpose, preferred_date, preferred_time, scheduled_date, scheduled_time, status, created_at")
-    .order("created_at", { ascending: false }).limit(500);
+    .order("created_at", { ascending: false }).range(from, to));
   const all = (data ?? []) as Row[];
   const o = overview(all, today);
   // The four statuses you use, plus an older status (Rejected, Reschedule) only if some appointment still has it.
@@ -36,7 +38,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
     .filter((o) => (OWNER_STATUSES as readonly string[]).includes(o.value) || o.count > 0);
 
   const matching = all.filter((r) => (statuses.length === 0 || statuses.includes(r.status)) && (!onlyUpcoming || isUpcoming(r, today)) && matches(q, r.customer_name, r.customer_phone, r.customer_email, r.purpose, r.preferred_date, r.preferred_time, STATUS_LABELS[r.status]));
-  const paged = paginate(matching, pageRaw, 15);
+  const paged = paginate(matching, pageRaw, 10);
   const keepStatus = explicit ? statuses : [];
   const href = (n: number) => `/dashboard/appointments${buildQuery({ status: keepStatus, upcoming: onlyUpcoming ? "1" : null, q, page: n > 1 ? n : null })}`;
 
@@ -69,7 +71,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
                   <td><Link href={`/dashboard/appointments/${r.id}`}>{r.customer_name || "Unknown"}</Link><br /><span className="muted">+{r.customer_phone}</span></td>
                   <td>{r.purpose}</td>
                   <td>{whenText(r.scheduled_date ?? r.preferred_date, r.scheduled_time ?? r.preferred_time) || "-"}</td>
-                  <td><Badge tone={STATUS_TONES[r.status]}>{STATUS_LABELS[r.status]}</Badge></td>
+                  <td><Badge tone={STATUS_TONES[r.status]}>{STATUS_LABELS[r.status]}</Badge>{isDatePassed(r, today) && <> <Badge tone="danger">Date passed</Badge></>}</td>
                   <td>{fmtDay(r.created_at, zone)}</td>
                   <td><Link className="btn btn-secondary btn-sm" href={`/dashboard/appointments/${r.id}#edit`}>Edit</Link></td>
                 </tr>

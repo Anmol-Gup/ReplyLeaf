@@ -1,4 +1,6 @@
 import { sweepDueBatches } from "../../../../lib/batch";
+import { resumeAllQuiet } from "../../../../lib/auto-resume";
+import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { isCronAuthorized } from "../../../../lib/cron";
 import { supabaseBatchDeps } from "../../../../lib/supabase-batch";
 
@@ -12,5 +14,6 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   if (!isCronAuthorized(req)) return new Response("Unauthorized", { status: 401 });
   const swept = await sweepDueBatches(supabaseBatchDeps(), 20);
-  return Response.json({ swept });
+  const resumed = await resumeAllQuiet(supabaseAdmin());
+  return Response.json({ swept, resumed });
 }

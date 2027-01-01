@@ -12,6 +12,7 @@ import { isFollowUpDue } from "../../../lib/overview";
 import { buildQuery, paginate } from "../../../lib/paginate";
 import { todayInZone } from "../../../lib/workflow";
 import { parseWorkflowSettings } from "../../../lib/workflow-settings";
+import { fetchAll } from "../../../lib/fetch-all";
 import Notice from "../Notice";
 import { bulkDeleteLeads } from "./actions";
 
@@ -29,9 +30,9 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const { data: biz } = await db.from("clients").select("workflow_settings").eq("id", clientId).maybeSingle();
   const today = todayInZone(new Date(), parseWorkflowSettings(biz?.workflow_settings).appointments.timezone); // the same "today" the Overview counts with
 
-  const { data, error } = await db.from("leads")
+  const { data, error } = await fetchAll((from, to) => db.from("leads")
     .select("id, contact_id, customer_name, customer_phone, project_type, description, budget, timeline, status, follow_up_at, created_at")
-    .order("created_at", { ascending: false }).limit(500);
+    .order("created_at", { ascending: false }).range(from, to));
   const all = (data ?? []) as Row[];
   const o = leadOverview(all, today);
   const options = LEAD_STATUSES.map((s) => ({ value: s as string, label: LEAD_LABELS[s], count: all.filter((r) => r.status === s).length }));
@@ -40,7 +41,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
     (statuses.length === 0 || statuses.includes(r.status)) &&
     (!onlyDue || isFollowUpDue(r, today)) &&
     matches(q, r.customer_name, r.customer_phone, r.project_type, r.description, r.budget, r.timeline, LEAD_LABELS[r.status]));
-  const paged = paginate(matching, pageRaw, 15);
+  const paged = paginate(matching, pageRaw, 10);
   // What each customer asked for: the collected requirements of the leads on this page (still through the RLS client).
   const ids = paged.items.map((r) => r.id);
   const { data: reqRows } = ids.length ? await db.from("lead_requirements").select("lead_id, requirement_key, requirement_value").in("lead_id", ids).order("created_at") : { data: [] };

@@ -11,7 +11,8 @@ import { assignChoices } from "../../../../lib/assign";
 import { requireClient } from "../../../../lib/auth/session";
 import { emailsByContact } from "../../../../lib/contact-emails";
 import { fmt } from "../../../../lib/dashboard";
-import { needsSchedule, OWNER_STATUSES, STATUS_LABELS, STATUS_TONES, whatsappLink, whenText, type AppointmentStatus } from "../../../../lib/appointments";
+import { todayInZone } from "../../../../lib/workflow";
+import { isDatePassed, needsSchedule, OWNER_STATUSES, STATUS_LABELS, STATUS_TONES, whatsappLink, whenText, type AppointmentStatus } from "../../../../lib/appointments";
 import Notice from "../../Notice";
 import { editNote } from "../../note-actions";
 import ActivityList, { type ActivityItem } from "../../../../components/ActivityList";
@@ -59,6 +60,7 @@ export default async function AppointmentDetail({ params, searchParams }: { para
           <p className="muted">+{a.customer_phone} · requested {fmt(a.created_at, zone)}</p>
           <div className="row" style={{ marginTop: 8 }}>
             <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
+            {isDatePassed(a, todayInZone(new Date(), zone)) && <Badge tone="danger">Date passed</Badge>}
             {agreed && <Badge tone="brand">{agreed}</Badge>}
           </div>
         </div>

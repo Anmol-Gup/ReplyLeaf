@@ -126,6 +126,7 @@ Conversations (takeover / hand back / reply), leads, appointments, tickets, huma
 - **Creating an owner by hand** still works: `CLIENT_ID=<uuid> OWNER_LOGIN_EMAIL=... OWNER_PASSWORD='12+ chars' npm run create-owner`.
 - **Sessions** use plain supabase-js (no extra package): the login action stores the tokens in httpOnly cookies, `proxy.ts` refreshes them, and every page re-verifies the user with Supabase (`requireClient()` in `lib/auth/session.ts`).
 - **Tenant isolation, two layers:** page reads use a client carrying the owner's own JWT, so RLS applies. Writes (server actions) use the service role but always filter by the `client_id` derived from the verified membership, never from form input. `supabase/tests/rls_isolation.test.sql` is a pgTAP test of the isolation rules (`npx supabase test db`, needs Docker).
+- **Auto resume:** a chat the owner answered (dashboard or phone) returns to the assistant after `workflow_settings.handoff.resumeAfterHours` without a reply (default 12, 0 = never). It happens when the customer next writes, and in the daily `/api/cron/sweep`. A request nobody has answered never resumes by itself. See `lib/auto-resume.ts`.
 - **Human reply:** take over a conversation first (the assistant stays silent while you handle it). Replies outside the 24-hour window are blocked, recorded as "NOT SENT", and shown with a clear warning.
 
 ### Business information

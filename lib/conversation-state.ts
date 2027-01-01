@@ -6,7 +6,7 @@ export type OpenHandoff = { status: string; assigned_user_id: string | null } | 
 
 export function conversationStateOf(handling: string, open: OpenHandoff, me: string): ConvState {
   if (open && open.assigned_user_id) return open.assigned_user_id === me ? "mine" : "other";
-  if (open) return "waiting";
+  if (open) return open.status === "human_active" ? "mine" : "waiting"; // human_active with nobody named: the owner replied from their phone
   // Taken over with no handoff record (older data): treat the person looking as the handler rather than locking everyone out.
   return handling === "human_active" ? "mine" : "ai";
 }

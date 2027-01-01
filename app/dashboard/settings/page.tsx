@@ -6,6 +6,8 @@ import WorkflowCard from "../../../components/WorkflowCard";
 import { Alert, Badge, Card, PageHeader } from "../../../components/ui";
 import { requireClient } from "../../../lib/auth/session";
 import Notice from "../Notice";
+import GoLiveCard from "../../../components/GoLiveCard";
+import { doneSteps, goLiveSteps } from "../../../lib/go-live";
 import OnboardingBanner from "../OnboardingBanner";
 import { updateSettings } from "../actions";
 import { maskedKey, PROVIDER_LABELS, type AiMode, type KeyProvider, type KeyStatus } from "../../../lib/ai-keys";
@@ -27,7 +29,7 @@ const TIME_ZONES = [...new Set(["UTC", "Asia/Kolkata", ...Intl.supportedValuesOf
 export default async function Settings({ searchParams }: { searchParams: Promise<{ notice?: string; tab?: string }> }) {
   const { notice, tab: rawTab } = await searchParams;
   const tab = parseTab(rawTab);
-  const { db, clientId } = await requireClient();
+  const { db, clientId, user } = await requireClient();
   const zone = await requireZone();
   const { data: c } = await db.from("clients")
     .select("name, booking_link, ai_provider, ai_mode, ai_key_status, ai_key_last4, ai_key_checked_at, owner_email, monthly_message_cap, wa_phone_number_id, wa_free_allowance, wa_free_tier_seen_at, wa_paid_service_seen_at, onboarding_status, onboarding_step, status, workflow_settings").eq("id", clientId).single();
@@ -51,6 +53,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     if (!uErr) delivered = summariseUsage((u ?? []) as UsageRow[], eligibility).reduce((n, x) => n + x.deliveredService, 0);
   }
   const number = tab === "whatsapp" && c?.wa_phone_number_id ? await displayNumber(clientId, c.wa_phone_number_id) : null;
+  const done = doneSteps(user.user_metadata);
+  const toDo = c?.wa_phone_number_id ? goLiveSteps({ ownKey: mode === "byok", provider: provider === "openai" ? "openai" : "gemini" }).filter((s) => !done.includes(s.id)) : [];
   const needsAttention = new Set(setup.steps.filter((x) => !x.done).map((x) => x.tab));
   const current = SETTINGS_TABS.find((t) => t.id === tab)!;
 
@@ -77,6 +81,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </Alert>
         </div>
       )}
+
+      <GoLiveCard steps={toDo} />
 
       <nav className="settings-tabs" aria-label="Settings sections">
         {SETTINGS_TABS.map((t) => (
@@ -247,6 +253,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             </label>
             <label className="field">Also hand over when... <span className="hint">For example: the customer mentions a refund or a legal matter.</span>
               <textarea name="escalation_instructions" rows={3} maxLength={1000} defaultValue={w.handoff.escalationInstructions} />
+            </label>
+            <label className="field">Give the chat back to the assistant <span className="hint">Counted from your last reply. A customer you have not answered yet stays on the list.</span>
+              <select name="resume_after_hours" defaultValue={String(w.handoff.resumeAfterHours)}>
+                {[[1, "After 1 hour"], [4, "After 4 hours"], [12, "After 12 hours"], [24, "After 1 day"], [72, "After 3 days"], [0, "Never, I will do it myself"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
             </label>
                     </WorkflowCard>
           <div><ChangeAwareSubmit pendingText="Saving...">Save workflows</ChangeAwareSubmit></div>

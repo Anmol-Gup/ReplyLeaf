@@ -24,7 +24,7 @@ export const STATUS_TONES: Record<HandoffStatus, Tone> = { requested: "danger", 
 /** The same reasons in a few words, for chips and cards. */
 export const SHORT_SOURCE_LABELS: Record<HandoffSource, string> = {
   customer_request: "Asked for a person", failed_answers: "Assistant couldn't answer", booking_without_link: "Wants to book",
-  owner: "Taken over by you", action_failed: "Request not saved", ai_unavailable: "Assistant unavailable",
+  owner: "You replied", action_failed: "Request not saved", ai_unavailable: "Assistant unavailable",
 };
 
 export const SOURCE_LABELS: Record<HandoffSource, string> = {

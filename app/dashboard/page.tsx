@@ -1,13 +1,11 @@
-import SubmitButton from "../../components/SubmitButton";
 import { doneSteps, goLiveSteps } from "../../lib/go-live";
-import { markGoLiveStep } from "./actions";
 import { requireZone } from "../../lib/auth/zone";
 import Link from "next/link";
 import { Alert, Badge, Card, EmptyState, PageHeader, Stat } from "../../components/ui";
 import { requireClient } from "../../lib/auth/session";
 import { loadAccess } from "../../lib/billing/gate";
 import { clip, fmtDay } from "../../lib/dashboard";
-import { STATUS_LABELS as APPT_LABELS, STATUS_TONES as APPT_TONES, whenText, type AppointmentStatus } from "../../lib/appointments";
+import { isDatePassed, STATUS_LABELS as APPT_LABELS, STATUS_TONES as APPT_TONES, whenText, type AppointmentStatus } from "../../lib/appointments";
 import { LEAD_LABELS, LEAD_TONES, type LeadStatus } from "../../lib/leads";
 import {
   APPOINTMENTS_TO_CONFIRM, assistantReadiness, buildAttention, HANDOFF_WAITING, LEADS_ACTIVE, LEADS_NEW, overviewLinks, showCount, TICKETS_OPEN, type Counts,
@@ -89,25 +87,7 @@ export default async function Overview() {
       </Card>
 
       {toDo.length > 0 && (
-        <Card title="Before you go live" description="Replyleaf can't check these for you. Mark each one when you have done it.">
-          <div className="stack">
-            {toDo.map((s) => (
-              <div key={s.id} className="spread">
-                <div><b>{s.title}</b><br /><span className="muted">{s.detail}</span><br /><a href={s.href} target="_blank" rel="noopener noreferrer">{s.linkText}</a>
-                  <details style={{ marginTop: 6 }}>
-                    <summary>Show steps</summary>
-                    <ol style={{ margin: "6px 0", paddingLeft: 20 }}>{s.steps.map((t) => <li key={t}>{t}</li>)}</ol>
-                    <a href={s.guide} target="_blank" rel="noopener">Read this in the setup guide</a>
-                  </details>
-                </div>
-                <form action={markGoLiveStep}>
-                  <input type="hidden" name="step" value={s.id} />
-                  <SubmitButton small variant="secondary" pendingText="Saving...">Mark done</SubmitButton>
-                </form>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <p style={{ marginBottom: 16 }}>{toDo.length === 1 ? "1 setup step" : `${toDo.length} setup steps`} left before you go live. <Link href="/dashboard/settings#go-live">Finish setup</Link></p>
       )}
 
       <div className="metric-grid">
@@ -151,7 +131,7 @@ export default async function Overview() {
               {appts.map((a) => (
                 <li key={a.id}>
                   <div><Link href={`/dashboard/appointments/${a.id}`}>{who(a.customer_name, a.customer_phone)}</Link><br /><span className="muted">{clip(a.purpose, 50)}{whenText(a.preferred_date, a.preferred_time) ? ` · ${whenText(a.preferred_date, a.preferred_time)}` : ""}</span></div>
-                  <Badge tone={APPT_TONES[a.status]}>{APPT_LABELS[a.status]}</Badge>
+                  <Badge tone={isDatePassed({ ...a, scheduled_date: null }, today) ? "danger" : APPT_TONES[a.status]}>{isDatePassed({ ...a, scheduled_date: null }, today) ? "Date passed" : APPT_LABELS[a.status]}</Badge>
                 </li>
               ))}
             </ul>

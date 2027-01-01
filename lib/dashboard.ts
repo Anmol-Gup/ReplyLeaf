@@ -74,8 +74,9 @@ export const NOTICES: Record<string, { kind: "ok" | "warn" | "error"; text: stri
   handoff_updated: { kind: "ok", text: "Handoff updated." },
   assign_email_failed: { kind: "warn", text: "Assigned, but the email to that person could not be sent." },
   handoff_updated_no_email: { kind: "warn", text: "Assigned, but the email to that person could not be sent." },
-  handoff_resolved: { kind: "ok", text: "Marked as resolved. The assistant stays silent in that chat until you resume it." },
+  handoff_resolved: { kind: "ok", text: "Marked as resolved. The assistant stays silent in that chat until you resume it, or the quiet time in Settings passes." },
   handoff_resumed: { kind: "ok", text: "Done. The assistant is replying to that customer again." },
+  handoff_resumed_all: { kind: "ok", text: "Done. The assistant is replying in those chats again." },
   handoff_failed: { kind: "error", text: "That change was not allowed (it may already be resolved or taken over). Refresh and try again." },
 };
 

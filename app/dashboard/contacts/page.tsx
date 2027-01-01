@@ -8,6 +8,7 @@ import { requireClient } from "../../../lib/auth/session";
 import { fmtDay, matches } from "../../../lib/dashboard";
 import { effectiveSelection } from "../../../lib/filters";
 import { buildQuery, paginate } from "../../../lib/paginate";
+import { fetchAll } from "../../../lib/fetch-all";
 import Notice from "../Notice";
 import { bulkDeleteContacts } from "../actions";
 
@@ -20,14 +21,14 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
   const { selected: statuses, explicit } = effectiveSelection(statusRaw, CONTACT_STATUSES, []); // nothing chosen = every status
   const { db } = await requireClient();
   const zone = await requireZone();
-  const { data, error } = await db.from("contacts")
+  const { data, error } = await fetchAll((from, to) => db.from("contacts")
     .select("id, name, phone, email, status, tags, suggested, created_at")
     .eq("spoke", true) // someone who has only sent a photo or a voice note is listed once they type something
-    .order("created_at", { ascending: false }).limit(500);
-  const everyone = data ?? [];
+    .order("created_at", { ascending: false }).range(from, to));
+  const everyone = data;
   const options = CONTACT_STATUSES.map((s) => ({ value: s as string, label: CONTACT_LABELS[s], count: everyone.filter((c) => c.status === s).length }));
   const matching = everyone.filter((c) => (statuses.length === 0 || statuses.includes(c.status)) && matches(q, c.name, c.phone, c.email, c.status, (c.tags as string[]).join(" ")));
-  const paged = paginate(matching, pageRaw, 25);
+  const paged = paginate(matching, pageRaw, 10);
   const rows = paged.items;
 
   return (

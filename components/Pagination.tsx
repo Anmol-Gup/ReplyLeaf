@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { Page } from "../lib/paginate";
 
 // Previous / Next with a "Showing 11-20 of 43" summary. Plain links, so it works without
-// JavaScript and keeps the other filters through `hrefFor`. Renders nothing for a single page.
+// JavaScript and keeps the other filters through `hrefFor`. Shown whenever there are rows, so the count is always visible.
 export default function Pagination({ p, hrefFor, label }: { p: Pick<Page<unknown>, "page" | "pages" | "total" | "from" | "to">; hrefFor: (page: number) => string; label: string }) {
-  if (p.pages <= 1) return null;
+  if (p.total === 0) return null;
   return (
     <nav className="pagination" aria-label={`${label} pages`}>
       <span aria-live="polite">Showing {p.from}-{p.to} of {p.total}</span>

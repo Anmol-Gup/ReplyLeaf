@@ -145,3 +145,17 @@ export async function saveHandoffNote(formData: FormData) {
   revalidatePath(LIST);
   return go(to, "saved");
 }
+
+// Every chat the signed-in person is holding (or answered from the phone) goes back to the assistant. Old messages are not answered.
+export async function resumeAllMine() {
+  const { clientId, user } = await requireClient();
+  const db = supabaseAdmin();
+  const { data, error } = await db.from("handoff_requests").select("conversation_id, assigned_user_id").eq("client_id", clientId).eq("status", "human_active").limit(500);
+  if (error) return go(LIST, "handoff_failed");
+  for (const h of (data ?? []).filter((r) => !r.assigned_user_id || r.assigned_user_id === user.id)) {
+    const r = await db.rpc("resume_ai", { p_client_id: clientId, p_conversation_id: h.conversation_id, p_user_id: user.id, p_label: user.email ?? null });
+    if (r.error) return go(LIST, "handoff_needs_update");
+    refreshAll(h.conversation_id as string);
+  }
+  return go(LIST, "handoff_resumed_all");
+}

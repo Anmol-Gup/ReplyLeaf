@@ -19,6 +19,8 @@ export interface InboundDeps {
   findClientByPhoneNumberId(phoneNumberId: string): Promise<ClientRef | null>;
   /** Atomically upserts contact + conversation, inserts the message and queues it for batching. Dedupes on wamid. */
   recordInbound(clientId: string, msg: InboundMessage): Promise<RecordResult>;
+  /** Hands a chat the owner has left quiet back to the assistant, before this customer message is recorded. */
+  resumeIfQuiet?(clientId: string, phone: string): Promise<void>;
   /**
    * Coexistence: the owner replied from the WhatsApp Business app. Stores it as a human message and, if the
    * assistant was still handling that chat, silences it (opens a human_active handoff). Dedupes on wamid.
@@ -112,6 +114,8 @@ export async function recordEvents(
         await deps.raiseAlert(null, "unknown_phone_number_id", `No client for phone_number_id ${msg.phoneNumberId}`);
         continue;
       }
+      // A failure here must not lose the message: it is still recorded, and the chat simply stays with the owner.
+      try { await deps.resumeIfQuiet?.(client.id, msg.from); } catch (e) { console.error("auto resume failed", errorText(e)); }
       const rec = await deps.recordInbound(client.id, msg);
       // A human owns this chat: stored, but the bot stays silent.
       // Duplicates are scheduled too: if the first attempt stored the message

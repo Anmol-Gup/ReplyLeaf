@@ -15,27 +15,40 @@ export const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c
 // The list, read with the person's own (RLS) client: only their business. Search matches the customer's name, number or any message text.
 export async function loadConversationList(db: SupabaseClient, userId: string, opts: { filter: ConversationFilter; q: string }): Promise<{ items: ConversationItem[]; counts: Record<ConversationFilter, number>; error: boolean }> {
   const q = opts.q.trim().slice(0, 80);
-  const { data: convs, error } = await db.from("conversations")
-    .select("id, contact_id, handling, last_customer_message_at, updated_at").order("updated_at", { ascending: false }).limit(LIMIT);
+  const columns = "id, contact_id, handling, last_customer_message_at, updated_at";
+  // A search covers every chat, not only the latest ones: find who matches first, then load those chats.
+  const [byText, byPerson] = await Promise.all([
+    q ? db.from("messages").select("conversation_id").ilike("body", likePattern(q)).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] as { conversation_id: string }[] }),
+    q ? db.from("contacts").select("id").or(`name.ilike.${likePattern(q).replace(/[,()]/g, " ")},phone.ilike.${likePattern(q.replace(/^\+/, "")).replace(/[,()]/g, " ")}`).limit(LIMIT) : Promise.resolve({ data: [] as { id: string }[] }),
+  ]);
+  const hitConv = new Set((byText.data ?? []).map((r) => r.conversation_id as string));
+  const hitContact = new Set((byPerson.data ?? []).map((r) => r.id as string));
+  const latest = () => db.from("conversations").select(columns).order("updated_at", { ascending: false }).limit(LIMIT);
+  let found;
+  if (!q) found = await latest();
+  else {
+    const [a, b] = await Promise.all([
+      hitContact.size ? latest().in("contact_id", [...hitContact]) : Promise.resolve({ data: [], error: null }),
+      hitConv.size ? latest().in("id", [...hitConv].slice(0, LIMIT)) : Promise.resolve({ data: [], error: null }),
+    ]);
+    found = { data: [...new Map([...(a.data ?? []), ...(b.data ?? [])].map((c) => [c.id as string, c])).values()].slice(0, LIMIT), error: a.error ?? b.error };
+  }
+  const { data: convs, error } = found;
   if (error) return { items: [], counts: EMPTY_COUNTS, error: true };
   const ids = (convs ?? []).map((c) => c.id as string);
   if (ids.length === 0) return { items: [], counts: EMPTY_COUNTS, error: false };
 
-  const [contacts, recent, open, reads, byText, byPerson] = await Promise.all([
+  const [contacts, recent, open, reads] = await Promise.all([
     db.from("contacts").select("id, name, phone").in("id", (convs ?? []).map((c) => c.contact_id)),
     db.from("messages").select("conversation_id, direction, sender, body, type, created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(600),
     db.from("handoff_requests").select("conversation_id, status, assigned_user_id").neq("status", "resolved"),
     db.from("conversation_reads").select("conversation_id, read_at").eq("user_id", userId).in("conversation_id", ids),
-    q ? db.from("messages").select("conversation_id").ilike("body", likePattern(q)).in("conversation_id", ids).limit(500) : Promise.resolve({ data: [] as { conversation_id: string }[] }),
-    q ? db.from("contacts").select("id").or(`name.ilike.${likePattern(q).replace(/[,()]/g, " ")},phone.ilike.${likePattern(q.replace(/^\+/, "")).replace(/[,()]/g, " ")}`).limit(200) : Promise.resolve({ data: [] as { id: string }[] }),
   ]);
   const contactOf = new Map((contacts.data ?? []).map((c) => [c.id as string, c]));
   const last = new Map<string, { direction: string; sender: string; body: string | null; type: string; created_at: string }>();
   for (const m of recent.data ?? []) if (!last.has(m.conversation_id as string)) last.set(m.conversation_id as string, m as never);
   const openOf = new Map((open.error ? [] : open.data ?? []).map((h) => [h.conversation_id as string, h as unknown as OpenHandoff]));
   const readAt = new Map((reads.error ? [] : reads.data ?? []).map((r) => [r.conversation_id as string, r.read_at as string]));
-  const hitConv = new Set((byText.data ?? []).map((r) => r.conversation_id as string));
-  const hitContact = new Set((byPerson.data ?? []).map((r) => r.id as string));
 
   const items: ConversationItem[] = [];
   for (const c of convs ?? []) {

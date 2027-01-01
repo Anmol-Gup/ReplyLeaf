@@ -91,6 +91,7 @@ export default function ConversationsWorkspace({ children }: { children: React.R
                     </div>
                   </ConversationLink>
                 ))}
+                {!q && counts.all >= 150 && <p className="hint conv-note">Showing the latest 150 chats. Search to find older ones.</p>}
               </div>
             )}
         </aside>
