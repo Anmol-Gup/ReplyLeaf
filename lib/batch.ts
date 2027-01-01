@@ -275,7 +275,7 @@ async function handleBatch(ctx: BatchContext, deps: BatchDeps, now: Date): Promi
       if (!created) replyText = ref ? `${ALREADY_SUBMITTED_REPLY} (Ticket ${ref})` : ALREADY_SUBMITTED_REPLY;
       else if (ref) {
         // The ticket number comes from our database, never from the model. The response time is only what the owner configured.
-        const rt = client.workflow.support.responseTime.trim();
+        const rt = (client.workflow.support.responseTime || client.workflow.handoff.responseTime).trim();
         if (!replyText.includes(ref)) replyText += `\n\nYour ticket reference is ${ref}.`;
         if (rt && !replyText.toLowerCase().includes(rt.toLowerCase())) replyText += ` Expected response time: ${rt}.`;
       }

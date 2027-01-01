@@ -671,3 +671,7 @@ th.check-col, td.check-col { width: 36px; padding-right: 0; }
 /* Opening hours: the separate appointment hours show only when the box is unticked */
 .same-hours:has(input:checked) + .own-hours { display: none; }
 .nav-group { margin: 12px 12px 4px; font-size: 0.75rem; font-weight: 600; color: var(--muted, #5b6b63); }
+
+/* Settings > Workflows: only the fields for the chosen way of booking. */
+form:has(input[name="booking_mode"][value="link"]:checked) .when-collect { display: none; }
+form:not(:has(input[name="booking_mode"][value="link"]:checked)) .when-link { display: none; }

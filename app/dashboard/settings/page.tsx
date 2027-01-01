@@ -193,12 +193,21 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             </div>
             <p className="hint">Keep these the same as the timings in your business file, and put your phone or email in that file.</p>
           </section>
+          {/* A rarely used box is shown only when it already holds text, so nothing the assistant follows is ever hidden. */}
           <WorkflowCard name="appointments_enabled" title="Appointment requests" switchLabel="Collect appointment requests" defaultChecked={w.appointments.enabled}
-            always={<label className="field">Booking link <span className="hint">Optional, for example Calendly. If set, the assistant shares it when a customer wants to book, instead of collecting a request. Works even if appointment requests are off.</span>
-              <input name="booking_link" type="url" maxLength={500} defaultValue={c?.booking_link ?? ""} placeholder="https://calendly.com/your-name" />
-            </label>}
-            description="Collects the date and time a customer wants, for you to accept or reject.">
+            always={<>
+              <fieldset className="field"><legend>How should customers book?</legend>
+                <label className="check"><input type="radio" name="booking_mode" value="collect" defaultChecked={!c?.booking_link} /> Collect a date and time, and I confirm it</label>
+                <label className="check"><input type="radio" name="booking_mode" value="link" defaultChecked={Boolean(c?.booking_link)} /> Send my booking link (Calendly and similar)</label>
+              </fieldset>
+              <label className="field when-link">Booking link
+                <input name="booking_link" type="url" maxLength={500} defaultValue={c?.booking_link ?? ""} placeholder="https://calendly.com/your-name" />
+              </label>
+            </>}
+            description="What happens when a customer wants to book.">
 
+            <div className="stack when-collect">
+            {sameHours ? <><input type="hidden" name="same_hours" value="on" /><p className="hint">Appointments are taken during your opening hours above.</p></> : (<>
             <label className="check same-hours"><input type="checkbox" name="same_hours" defaultChecked={sameHours} /> Take appointments during my opening hours</label>
             <div className="stack own-hours">
             <fieldset className="field"><legend>Working days <span className="hint">Information for the assistant. It never promises that a time is free: there is no calendar connection.</span></legend>
@@ -214,52 +223,54 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <label className="field">Closes <input type="time" name="close_time" defaultValue={w.appointments.closeTime} /></label>
             </div>
             </div>
-            <label className="field">Additional instructions (optional) <span className="hint">Added on top of the standard behaviour, never instead of it. For example: ask whether they are a new patient.</span>
+            </>)}
+            {w.appointments.instructions && <label className="field">Extra instructions
               <textarea name="appointment_instructions" rows={3} maxLength={1000} defaultValue={w.appointments.instructions} />
-            </label>
-                    </WorkflowCard>
+            </label>}
+            </div>
+          </WorkflowCard>
           <WorkflowCard name="enquiries_enabled" title="Project enquiries" switchLabel="Collect project enquiries" defaultChecked={w.enquiries.enabled}
             description="Collects what a customer needs and saves a lead once they confirm.">
 
-            <label className="field">Services you offer <span className="hint">Helps the assistant understand what your business provides. One per line. It will not offer anything that is not listed.</span>
-              <textarea name="services" rows={4} defaultValue={w.enquiries.services.join("\n")} placeholder={"Website design\nMobile apps"} />
-            </label>
-            <label className="field">Custom questions (optional) <span className="hint">Your own qualifying questions, one per line, asked only where relevant. The assistant already knows how to collect standard project details, so you only add what is specific to your business.</span>
+            {w.enquiries.services.length > 0 && <label className="field">Services you offer <span className="hint">One per line. The assistant offers nothing else.</span>
+              <textarea name="services" rows={4} defaultValue={w.enquiries.services.join("\n")} />
+            </label>}
+            <label className="field">Questions to ask every customer (optional) <span className="hint">One per line. Name, budget and timing are already asked.</span>
               <textarea name="questions" rows={3} defaultValue={w.enquiries.questions.join("\n")} />
             </label>
-            <label className="field">Additional instructions (optional) <span className="hint">Added on top of the standard behaviour, never instead of it.</span>
+            {w.enquiries.instructions && <label className="field">Extra instructions
               <textarea name="enquiry_instructions" rows={3} maxLength={1000} defaultValue={w.enquiries.instructions} />
-            </label>
-                    </WorkflowCard>
+            </label>}
+          </WorkflowCard>
           <WorkflowCard name="support_enabled" title="Tickets" switchLabel="Log tickets" defaultChecked={w.support.enabled}
             description="Logs a customer's problem and gives them a ticket number. It never promises a refund or fix.">
 
-            <label className="field">Categories (optional) <span className="hint">One per line, for example "Delivery" or "Billing". The assistant picks one if it fits.</span>
+            <p className="hint">Nothing else to set up. The response time under Human handoff is used for tickets too.</p>
+            {w.support.categories.length > 0 && <label className="field">Categories <span className="hint">One per line.</span>
               <textarea name="support_categories" rows={3} defaultValue={w.support.categories.join("\n")} />
-            </label>
-            <label className="field">Expected response time <span className="hint">The assistant may tell customers this. Leave empty and it promises no time.</span>
-              <input name="support_response_time" maxLength={100} defaultValue={w.support.responseTime} placeholder="within 2 business days" />
-            </label>
-            <label className="field">Additional instructions (optional) <span className="hint">Added on top of the standard behaviour. For example: always ask for the order number.</span>
+            </label>}
+            {w.support.responseTime && w.support.responseTime !== w.handoff.responseTime && <label className="field">Response time for tickets
+              <input name="support_response_time" maxLength={100} defaultValue={w.support.responseTime} />
+            </label>}
+            {w.support.instructions && <label className="field">Extra instructions
               <textarea name="support_instructions" rows={3} maxLength={1000} defaultValue={w.support.instructions} />
-            </label>
-                    </WorkflowCard>
+            </label>}
+          </WorkflowCard>
           <WorkflowCard name="handoff_enabled" title="Human handoff" switchLabel="Hand chats over to my team" defaultChecked={w.handoff.enabled}
             description="When a customer asks for a person, the assistant stops and you are emailed. WhatsApp expects a way to reach a person.">
 
-            <p className="hint">When your team is available: the assistant uses your Opening hours above.</p>
-            <label className="field">Expected response time <span className="hint">The assistant may tell customers this. Leave empty and it promises no time.</span>
+            <label className="field">Expected response time (optional) <span className="hint">The assistant may tell customers this. Leave empty and it promises no time.</span>
               <input name="response_time" maxLength={100} defaultValue={w.handoff.responseTime} placeholder="within 1 business day" />
             </label>
-            <label className="field">Also hand over when... <span className="hint">For example: the customer mentions a refund or a legal matter.</span>
+            {w.handoff.escalationInstructions && <label className="field">Also hand over when...
               <textarea name="escalation_instructions" rows={3} maxLength={1000} defaultValue={w.handoff.escalationInstructions} />
-            </label>
+            </label>}
             <label className="field">Give the chat back to the assistant <span className="hint">Counted from your last reply. A customer you have not answered yet stays on the list.</span>
               <select name="resume_after_hours" defaultValue={String(w.handoff.resumeAfterHours)}>
                 {[[1, "After 1 hour"], [4, "After 4 hours"], [12, "After 12 hours"], [24, "After 1 day"], [72, "After 3 days"], [0, "Never, I will do it myself"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
               </select>
             </label>
-                    </WorkflowCard>
+          </WorkflowCard>
           <div><ChangeAwareSubmit pendingText="Saving...">Save workflows</ChangeAwareSubmit></div>
         </form>
       )}

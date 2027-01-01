@@ -24,8 +24,10 @@ const bookingLinkSchema = z.union([z.literal(""), z.string().trim().url().max(50
 export async function updateWorkflows(formData: FormData) {
   const { clientId } = await requireClient();
   const parsed = workflowSettingsSchema.safeParse(formToWorkflowInput((n) => field(formData, n)));
-  const link = bookingLinkSchema.safeParse(field(formData, "booking_link") ?? "");
-  if (!parsed.success || !link.success) return back("invalid", "workflows");
+  const bookBy = field(formData, "booking_mode");
+  // One way to book: choosing "collect a date and time" clears the link.
+  const link = bookingLinkSchema.safeParse(bookBy === "collect" ? "" : field(formData, "booking_link") ?? "");
+  if (!parsed.success || !link.success || (bookBy === "link" && !link.data)) return back("invalid", "workflows");
   await supabaseAdmin().from("clients").update({ workflow_settings: parsed.data, booking_link: link.data || null }).eq("id", clientId);
   return back("saved", "workflows");
 }
