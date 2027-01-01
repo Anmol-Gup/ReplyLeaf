@@ -66,7 +66,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
               {paged.items.map((r) => (
                 <tr key={r.id}>
                     <td className="check-col"><input type="checkbox" name="ids" value={r.id} aria-label="Select row" /></td>
-                  <td><Link href={`/dashboard/appointments/${r.id}`}>{r.customer_name || "(no name)"}</Link><br /><span className="muted">+{r.customer_phone}</span></td>
+                  <td><Link href={`/dashboard/appointments/${r.id}`}>{r.customer_name || "Unknown"}</Link><br /><span className="muted">+{r.customer_phone}</span></td>
                   <td>{r.purpose}</td>
                   <td>{whenText(r.scheduled_date ?? r.preferred_date, r.scheduled_time ?? r.preferred_time) || "-"}</td>
                   <td><Badge tone={STATUS_TONES[r.status]}>{STATUS_LABELS[r.status]}</Badge></td>

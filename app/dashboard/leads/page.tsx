@@ -72,7 +72,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
               {paged.items.map((r) => (
                 <tr key={r.id}>
                     <td className="check-col"><input type="checkbox" name="ids" value={r.id} aria-label="Select row" /></td>
-                  <td><Link href={`/dashboard/leads/${r.id}`}>{r.customer_name || "(no name)"}</Link><br /><span className="muted">+{r.customer_phone}</span></td>
+                  <td><Link href={`/dashboard/leads/${r.id}`}>{r.customer_name || "Unknown"}</Link><br /><span className="muted">+{r.customer_phone}</span></td>
                   <td className="col-service">
                     <b>{clip(r.project_type, 60)}</b>
                     {r.description && <><br /><span className="muted">{clip(r.description, 110)}</span></>}

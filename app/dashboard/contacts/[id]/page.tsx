@@ -67,7 +67,7 @@ export default async function ContactPage({
       <header className="card rec-head">
         <span className="avatar rec-avatar" aria-hidden="true">{(c.name || "?").trim()[0].toUpperCase()}</span>
         <div className="rec-who">
-          <h1>{c.name || "Unnamed contact"}</h1>
+          <h1>{c.name || "Unknown"}</h1>
           <p className="muted">+{c.phone}{c.email ? ` · ${c.email}` : ""}</p>
           <div className="row" style={{ marginTop: 8 }}>
             <Badge tone="success">{c.status}</Badge>

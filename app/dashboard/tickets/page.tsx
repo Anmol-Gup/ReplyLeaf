@@ -73,7 +73,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
                 <tr key={r.id}>
                     <td className="check-col"><input type="checkbox" name="ids" value={r.id} aria-label="Select row" /></td>
                   <td><Link href={`/dashboard/tickets/${r.id}`}>{ticketRef(r.id)}</Link></td>
-                  <td>{r.customer_name || "(no name)"}<br /><span className="muted">+{r.customer_phone}</span></td>
+                  <td>{r.customer_name || "Unknown"}<br /><span className="muted">+{r.customer_phone}</span></td>
                   <td>{clip(r.subject, 70)}{r.category && <><br /><span className="muted">{r.category}</span></>}</td>
                   <td>{priorityOf(r.priority) === "high" ? <Badge tone="danger">High</Badge> : <span className="muted">{PRIORITY_LABELS[priorityOf(r.priority)]}</span>}</td>
                   <td><Badge tone={TICKET_TONES[r.status]}>{TICKET_LABELS[r.status]}</Badge></td>

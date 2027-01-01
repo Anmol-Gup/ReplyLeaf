@@ -16,7 +16,7 @@ export default function CustomerCard({ contact, conversationId, fallback }: {
         <div className="who-cell">
           <Avatar name={name || "?"} phone={!name} />
           <div style={{ minWidth: 0 }}>
-            <b>{name || "Unnamed contact"}</b>
+            <b>{name || "Unknown"}</b>
             <span className="muted">+{phone}{contact?.email ? ` · ${contact.email}` : ""}</span>
           </div>
           {contact?.status && <Badge tone="success">{contact.status}</Badge>}

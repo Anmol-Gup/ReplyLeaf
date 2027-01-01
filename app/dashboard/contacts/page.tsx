@@ -51,7 +51,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
                   <tr key={c.id}>
                     <td className="check-col"><input type="checkbox" name="ids" value={c.id} aria-label="Select row" /></td>
                     <td>
-                      <Link href={`/dashboard/contacts/${c.id}`}>{c.name || "(no name)"}</Link>
+                      <Link href={`/dashboard/contacts/${c.id}`}>{c.name || "Unknown"}</Link>
                       {pending > 0 && <> <Badge tone="warn">{pending} suggestion{pending > 1 ? "s" : ""}</Badge></>}
                     </td>
                     <td>+{c.phone}</td>
